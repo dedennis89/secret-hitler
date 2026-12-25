@@ -146,7 +146,7 @@ function renderPolicyBoards(state, theme) {
           <div class="tiny muted" style="font-weight:700;text-transform:uppercase;">Election Tracker</div>
           <div class="tracker-dots" style="margin-top:0.3rem;">${dots}</div>
         </div>
-        ${state.electionTracker === 2 ? '<span class="badge badge-b">Chaos nabij</span>' : ''}
+        ${state.board.electionTracker === 2 ? '<span class="badge badge-b">Chaos nabij</span>' : ''}
       </div>
       <div class="deck-box">
         <div>
@@ -353,7 +353,7 @@ function renderRuleStrip(state, theme) {
   if (state.board.vetoUnlocked && state.phase !== 'GAME_OVER') {
     out.push(`<div class="rule-banner info">${escapeHtml(rules.vetoUnlocked || '')}</div>`);
   }
-  if (state.electionTracker === 2 && state.phase !== 'GAME_OVER') {
+  if (state.board.electionTracker === 2 && state.phase !== 'GAME_OVER') {
     out.push(`<div class="rule-banner danger">${escapeHtml(rules.chaosWarning || '')}</div>`);
   }
   if (aliveCount === 5 && state.phase === 'NOMINATION') {

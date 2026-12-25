@@ -87,7 +87,7 @@ function renderContextualBanners(state, theme) {
   if (state.board.vetoUnlocked && state.phase !== 'GAME_OVER') {
     items.push(`<div class="rule-banner info">${escapeHtml(rules.vetoUnlocked || '')}</div>`);
   }
-  if (state.electionTracker === 2 && state.phase !== 'GAME_OVER') {
+  if (state.board.electionTracker === 2 && state.phase !== 'GAME_OVER') {
     items.push(`<div class="rule-banner danger">${escapeHtml(rules.chaosWarning || '')}</div>`);
   }
   if (aliveCount === 5 && state.phase === 'NOMINATION') {
