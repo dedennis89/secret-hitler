@@ -1,12 +1,76 @@
-/* Subtiele papierkorrel via inline SVG data-URI (geen externe requests). */
+/* ==========================================================================
+   SECRET HITLER — NOIR TAFEL DESIGN SYSTEM (Visual Fase A)
+   Laadt ná app.css en gebruikt eigen --noir-* tokens zodat themes/*.json
+   (via helpers.js) de donkere tafel niet overschrijven.
+   ========================================================================== */
+
+:root {
+  --noir-bg: #120d0a;
+  --noir-wood: #231812;
+  --noir-wood-deep: #0d0907;
+  --noir-espresso: #241b15;
+  --noir-brass: #c8a055;
+  --noir-brass-bright: #e6c67e;
+  --noir-brass-dark: #7a5a24;
+  --noir-ivory: #f4ead4;
+  --noir-sand: #c8b698;
+  --noir-parchment: #f3e6ca;
+  --noir-parchment-light: #faf1dc;
+  --noir-parchment-deep: #e2cfa7;
+  --noir-ink: #1e1712;
+  --noir-muted: #5d4e3d;
+  --noir-wax: #8f1d19;
+  --noir-wax-dark: #540f0c;
+  --noir-teal: #255365;
+  --noir-teal-deep: #143340;
+  --noir-crimson: #9f2d22;
+  --noir-crimson-deep: #621710;
+  --font-crest: 'Cinzel', Georgia, 'Times New Roman', serif;
+  --font-stamp: 'Special Elite', 'Courier New', monospace;
+}
+
+/* Donkere mahonietafel met warme bureaulamp-belichting */
+html {
+  background-color: var(--noir-bg);
+  overflow-x: clip;
+}
+
+body {
+  background-color: var(--noir-bg);
+  color: var(--noir-ivory);
+  overflow-x: clip;
+  background-image:
+    radial-gradient(ellipse 90% 55% at 50% -6%, rgba(214, 166, 86, 0.22), transparent 62%),
+    radial-gradient(ellipse 70% 45% at 50% 105%, rgba(143, 29, 25, 0.16), transparent 65%),
+    repeating-linear-gradient(
+      92deg,
+      rgba(255, 224, 178, 0.018) 0px,
+      rgba(255, 224, 178, 0.018) 2px,
+      transparent 2px,
+      transparent 16px
+    ),
+    radial-gradient(circle at 50% 35%, var(--noir-wood) 0%, var(--noir-bg) 72%, var(--noir-wood-deep) 100%);
+}
+
+/* Fijne papier-/leer-korrel (position: fixed i.p.v. background-attachment voor iOS Safari) */
 body::before {
   content: '';
   position: fixed;
   inset: 0;
   pointer-events: none;
   z-index: 0;
-  opacity: 0.045;
-  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+  opacity: 0.08;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='160' height='160' viewBox='0 0 160 160'%3E%3Cfilter id='g'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.8' numOctaves='3' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='160' height='160' filter='url(%23g)' opacity='1'/%3E%3C/svg%3E");
+}
+
+/* Zachte donkere randvignette */
+body::after {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  box-shadow: inset 0 0 120px rgba(0, 0, 0, 0.72);
 }
 
 #app,
@@ -16,29 +80,531 @@ body::before {
   z-index: 1;
 }
 
-/* Art-Deco dubbel kader met gouden hoekaccenten */
-.card,
-.deco-frame {
-  position: relative;
+/* Elementen die direct op de donkere tafel liggen */
+.screen > .row-between,
+.screen > .row-between .muted,
+.license-footer {
+  color: var(--noir-sand);
 }
 
+.screen > .row-between .btn-ghost {
+  color: var(--noir-ivory);
+  border-color: var(--noir-brass);
+  background: rgba(20, 14, 10, 0.55);
+}
+
+.screen > .row-between .btn-ghost:hover {
+  background: rgba(200, 160, 85, 0.16);
+}
+
+.license-footer {
+  opacity: 0.85;
+  text-shadow: 0 1px 2px rgba(0, 0, 0, 0.7);
+}
+
+/* Hero header met Art-Deco stralenkrans-embleem */
 .brand-header {
   position: relative;
-  border-top: 3px double var(--c-gold);
-  border-bottom: 3px double var(--c-gold);
-  padding: 0.7rem 0.5rem 0.55rem;
+  padding: 0.9rem 0.75rem 0.85rem;
+  border-top: 2px solid var(--noir-brass);
+  border-bottom: 2px solid var(--noir-brass);
+  background:
+    linear-gradient(180deg, rgba(200, 160, 85, 0.12), rgba(18, 13, 10, 0.45)),
+    repeating-conic-gradient(
+      from 270deg at 50% 100%,
+      rgba(230, 198, 126, 0.05) 0deg 6deg,
+      transparent 6deg 14deg
+    );
+  box-shadow:
+    inset 0 1px 0 rgba(230, 198, 126, 0.35),
+    inset 0 -1px 0 rgba(230, 198, 126, 0.25),
+    0 14px 32px rgba(0, 0, 0, 0.42);
+  border-radius: 4px;
+}
+
+.brand-header .tiny,
+.brand-header .muted {
+  color: var(--noir-sand);
+}
+
+.brand-header::after {
+  content: '◆   ◆   ◆';
+  display: block;
+  margin-top: 0.35rem;
+  font-size: 0.65rem;
+  letter-spacing: 0.35em;
+  color: var(--noir-brass-bright);
+  opacity: 0.85;
 }
 
 .brand-title {
-  letter-spacing: 0.08em;
-  text-shadow: 2px 2px 0 rgba(166, 132, 70, 0.25);
+  font-family: var(--font-crest);
+  font-size: clamp(2rem, 8.5vw, 2.65rem);
+  font-weight: 800;
+  letter-spacing: 0.1em;
+  color: var(--noir-ivory);
+  text-shadow:
+    0 2px 0 rgba(122, 90, 36, 0.95),
+    0 6px 20px rgba(0, 0, 0, 0.65);
+  margin: 0.3rem 0 0.15rem;
 }
 
+.brand-tagline {
+  font-family: var(--font-crest);
+  font-size: 0.78rem;
+  letter-spacing: 0.09em;
+  text-transform: uppercase;
+  color: var(--noir-brass-bright);
+  margin: 0.2rem 0 0.1rem;
+}
+
+/* Typografie in kaarten */
+.card h1,
+.card h2,
+.card h3 {
+  font-family: var(--font-crest);
+  letter-spacing: 0.05em;
+  color: var(--noir-ink);
+}
+
+.card h2 {
+  font-size: 1.24rem;
+}
+
+.card h3 {
+  font-size: 1.02rem;
+}
+
+.card .muted {
+  color: var(--noir-muted);
+}
+
+/* Perkamenten dossierkaarten op de donkere tafel met koperen hoekbeugels */
+.card {
+  position: relative;
+  color: var(--noir-ink);
+  border: 1.5px solid #9d7d47;
+  border-radius: 5px;
+  padding: 1.15rem 1.05rem;
+  background-color: var(--noir-parchment);
+  background-image:
+    /* Koperen hoekaccenten linksboven, rechtsboven, linksonder, rechtsonder */
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    /* Papiergloed */
+    linear-gradient(160deg, var(--noir-parchment-light) 0%, var(--noir-parchment) 55%, var(--noir-parchment-deep) 100%);
+  background-repeat: no-repeat;
+  background-size:
+    14px 2px, 2px 14px,
+    14px 2px, 2px 14px,
+    14px 2px, 2px 14px,
+    14px 2px, 2px 14px,
+    100% 100%;
+  background-position:
+    7px 7px, 7px 7px,
+    calc(100% - 7px) 7px, calc(100% - 7px) 7px,
+    7px calc(100% - 7px), 7px calc(100% - 7px),
+    calc(100% - 7px) calc(100% - 7px), calc(100% - 7px) calc(100% - 7px),
+    0 0;
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 250, 236, 0.55),
+    inset 0 0 28px rgba(133, 99, 52, 0.14),
+    0 14px 28px rgba(0, 0, 0, 0.48),
+    0 2px 4px rgba(0, 0, 0, 0.4);
+}
+
+.card-gold {
+  border: 2px solid var(--noir-brass);
+  box-shadow:
+    inset 0 0 0 1px rgba(255, 245, 214, 0.6),
+    inset 0 0 32px rgba(166, 132, 70, 0.2),
+    0 0 0 1px rgba(230, 198, 126, 0.22),
+    0 16px 32px rgba(0, 0, 0, 0.52);
+}
+
+.card-team-a {
+  border-color: var(--noir-teal);
+  background-image:
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(var(--noir-teal-deep), var(--noir-teal-deep)),
+    linear-gradient(160deg, #eff6f8 0%, #dce8ec 100%);
+}
+
+.card-team-b {
+  border-color: var(--noir-crimson);
+  background-image:
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(var(--noir-crimson-deep), var(--noir-crimson-deep)),
+    linear-gradient(160deg, #fbeee9 0%, #ecd4ce 100%);
+}
+
+.card-danger {
+  border: 2px solid var(--noir-wax);
+  background-image:
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(var(--noir-wax-dark), var(--noir-wax-dark)),
+    linear-gradient(160deg, #fae8e3 0%, #e8c7be 100%);
+}
+
+.card-warn {
+  border: 2px solid var(--noir-brass);
+  background-image:
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(var(--noir-brass-dark), var(--noir-brass-dark)),
+    linear-gradient(160deg, #faf0d4 0%, #ecd8a6 100%);
+}
+
+/* Formuliervelden als ingezonken typemachine-vakjes */
+label.field {
+  color: var(--noir-ink);
+  letter-spacing: 0.02em;
+}
+
+input[type='text'],
+input[type='password'],
+input[type='number'] {
+  background: #fdf9ef;
+  color: var(--noir-ink);
+  border: 1.5px solid #8a7352;
+  box-shadow: inset 0 2px 5px rgba(30, 23, 18, 0.14);
+}
+
+input[type='text']:focus,
+input[type='password']:focus,
+input[type='number']:focus {
+  border-color: var(--noir-brass-dark);
+  box-shadow:
+    inset 0 2px 4px rgba(30, 23, 18, 0.1),
+    0 0 0 3px rgba(200, 160, 85, 0.34);
+}
+
+input[type='checkbox'] {
+  width: 18px;
+  height: 18px;
+  accent-color: var(--noir-teal);
+}
+
+/* Knoppen met fysieke rand & schaduw */
+.btn {
+  border-radius: 4px;
+  border-width: 1.5px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.25),
+    0 3px 0 rgba(20, 14, 10, 0.38),
+    0 6px 14px rgba(0, 0, 0, 0.2);
+  transition: transform 0.08s ease, box-shadow 0.08s ease, filter 0.15s ease;
+}
+
+.btn:active:not(:disabled) {
+  transform: translateY(2px);
+  box-shadow:
+    inset 0 1px 0 rgba(255, 255, 255, 0.18),
+    0 1px 0 rgba(20, 14, 10, 0.4);
+}
+
+.btn-primary {
+  background: linear-gradient(180deg, #3a2e25 0%, #1c1510 100%);
+  color: var(--noir-brass-bright);
+  border-color: var(--noir-brass);
+}
+
+/* Startknop direct op de donkere tafel licht koper/goud op */
+.screen > .btn-primary {
+  background: linear-gradient(180deg, #e7c882 0%, #be9446 58%, #9b722b 100%);
+  color: #19120c;
+  border-color: #f3daa0;
+  font-family: var(--font-crest);
+  font-weight: 800;
+  letter-spacing: 0.08em;
+  min-height: 52px;
+  box-shadow:
+    inset 0 1px 0 rgba(255, 250, 232, 0.7),
+    0 4px 0 #5b4016,
+    0 12px 28px rgba(0, 0, 0, 0.52);
+}
+
+.btn-team-a {
+  background: linear-gradient(180deg, #346f85 0%, var(--noir-teal) 55%, var(--noir-teal-deep) 100%);
+  color: #f7f3ea;
+  border-color: #7ea8b6;
+}
+
+.btn-team-b,
+.btn-danger {
+  background: linear-gradient(180deg, #b83a2d 0%, var(--noir-crimson) 55%, var(--noir-crimson-deep) 100%);
+  color: #fff6f2;
+  border-color: #d6857c;
+}
+
+.btn-ghost {
+  background: rgba(255, 249, 235, 0.52);
+  border-color: #9e7e46;
+  color: var(--noir-ink);
+  box-shadow: none;
+}
+
+/* QR & kamercode als koperen label */
+.room-code-big {
+  font-family: var(--font-stamp);
+  letter-spacing: 0.24em;
+  background: var(--noir-espresso);
+  color: var(--noir-brass-bright);
+  border: 2px solid var(--noir-brass);
+  border-radius: 4px;
+  padding: 0.35rem 0.85rem;
+  box-shadow: inset 0 2px 6px rgba(0, 0, 0, 0.55);
+}
+
+.qr-img {
+  border: 4px solid var(--noir-espresso);
+  border-radius: 6px;
+  outline: 2px solid var(--noir-brass);
+  background: #faf3e4;
+  padding: 8px;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.34);
+}
+
+/* Lijsten & kaarten binnen dossiers */
+.player-item,
+.log-item,
+.choice-btn,
+.stat-card,
+.recap-round,
+.deck-box,
+.ballot-tile {
+  color: var(--noir-ink);
+  background: linear-gradient(180deg, #fffaf0 0%, #f5e9cf 100%);
+  border: 1.5px solid #bfa77b;
+  box-shadow: 0 2px 5px rgba(30, 23, 18, 0.12);
+}
+
+.player-item.is-dead {
+  background: #dfd1b8;
+  border-color: #a39276;
+}
+
+.seat-num {
+  background: linear-gradient(180deg, #3c2f24 0%, #1c140f 100%);
+  color: var(--noir-brass-bright);
+  border: 1px solid var(--noir-brass);
+}
+
+.choice-btn.is-selected {
+  border-color: var(--noir-brass-dark);
+  background: linear-gradient(180deg, #fcf0cf 0%, #ecd49a 100%);
+  box-shadow: 0 0 0 2px var(--noir-brass);
+}
+
+/* Topbar & bottom navigation als koper-omrande console */
+.top-bar {
+  background: linear-gradient(180deg, #211812 0%, #140e0b 100%);
+  border-bottom: 2px solid var(--noir-brass);
+  box-shadow: 0 8px 22px rgba(0, 0, 0, 0.62);
+}
+
+.pill-a {
+  background: linear-gradient(180deg, var(--noir-teal) 0%, var(--noir-teal-deep) 100%);
+  border: 1px solid #7ea8b6;
+}
+
+.pill-b {
+  background: linear-gradient(180deg, var(--noir-crimson) 0%, var(--noir-crimson-deep) 100%);
+  border: 1px solid #d6857c;
+}
+
+.bottom-nav {
+  background: linear-gradient(180deg, #1b130e 0%, #110c09 100%);
+  border-top: 2px solid var(--noir-brass);
+  box-shadow: 0 -8px 24px rgba(0, 0, 0, 0.62);
+}
+
+.nav-btn {
+  font-family: var(--font-crest);
+  font-size: 0.78rem;
+  letter-spacing: 0.06em;
+  color: #bba98c;
+  transition: background 0.16s ease, color 0.16s ease;
+}
+
+.nav-btn.is-active {
+  background: linear-gradient(180deg, #e5c47a 0%, #b3883b 100%);
+  color: #1a120c;
+  font-weight: 800;
+  box-shadow: inset 0 1px 0 rgba(255, 250, 232, 0.65);
+}
+
+/* Verzegeld dossier (press-and-hold) met ingebouwde rode lakzegel SVG */
+.hold-card {
+  position: relative;
+  min-height: 164px;
+  border: 2px solid var(--noir-brass);
+  border-radius: 6px;
+  padding: 1.1rem;
+  background-color: #2b1d17;
+  background-image:
+    radial-gradient(circle at 50% 35%, rgba(200, 160, 85, 0.18), transparent 62%),
+    repeating-linear-gradient(
+      -45deg,
+      rgba(20, 13, 10, 0.55) 0px,
+      rgba(20, 13, 10, 0.55) 12px,
+      rgba(44, 29, 22, 0.4) 12px,
+      rgba(44, 29, 22, 0.4) 24px
+    );
+  color: var(--noir-ivory);
+  box-shadow:
+    inset 0 0 0 1px rgba(230, 198, 126, 0.28),
+    inset 0 0 28px rgba(0, 0, 0, 0.55),
+    0 12px 24px rgba(0, 0, 0, 0.45);
+  transition: transform 0.14s ease, box-shadow 0.18s ease;
+}
+
+.hold-card .hold-cover::before {
+  content: '';
+  display: block;
+  width: 58px;
+  height: 58px;
+  margin: 0 auto 0.55rem;
+  background-repeat: no-repeat;
+  background-position: center;
+  background-size: contain;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Cpath d='M32 4c4 0 6 4 10 4s6-2 10 1 3 7 6 10 5 5 5 10-4 7-4 11 2 7-2 10-7 2-10 5-5 5-10 5-7-4-11-4-7 2-10-2-2-7-5-10-5-5-5-10 4-7 4-11-2-7 2-10 7-2 10-5 5-4 10-4z' fill='%238f1d19' stroke='%23e6c67e' stroke-width='2'/%3E%3Ccircle cx='32' cy='32' r='19' fill='%23721410' stroke='%23c8a055' stroke-width='1.5'/%3E%3Cpolygon points='32,19 36,28 45,28 38,34 40,43 32,38 24,43 26,34 19,28 28,28' fill='%23e6c67e'/%3E%3C/svg%3E");
+  filter: drop-shadow(0 4px 8px rgba(0, 0, 0, 0.55));
+}
+
+.hold-card .hold-cover .display {
+  font-family: var(--font-crest);
+  letter-spacing: 0.06em;
+  color: var(--noir-brass-bright);
+}
+
+.hold-card.is-revealed {
+  transform: scale(0.99);
+  background-image: linear-gradient(160deg, var(--noir-parchment-light), var(--noir-parchment-deep));
+  color: var(--noir-ink);
+  border-color: var(--noir-brass-bright);
+  box-shadow:
+    inset 0 0 0 2px rgba(200, 160, 85, 0.35),
+    0 6px 18px rgba(0, 0, 0, 0.45);
+}
+
+.hold-card.is-revealed.reveal-team-a {
+  background-image: linear-gradient(160deg, #326c82 0%, var(--noir-teal) 45%, var(--noir-teal-deep) 100%);
+  color: #f8f4ea;
+  border-color: #9ec4d1;
+}
+
+.hold-card.is-revealed.reveal-team-b {
+  background-image: linear-gradient(160deg, #bc3f32 0%, var(--noir-crimson) 45%, var(--noir-crimson-deep) 100%);
+  color: #fff6f2;
+  border-color: #e4a199;
+}
+
+/* Beleidskaarten als klassieke decreten */
+.policy-card {
+  position: relative;
+  min-height: 138px;
+  border-radius: 6px;
+  border: 2px solid var(--noir-brass-bright);
+  font-family: var(--font-crest);
+  font-size: 0.98rem;
+  letter-spacing: 0.07em;
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 245, 224, 0.14),
+    inset 0 0 0 5px rgba(230, 198, 126, 0.35),
+    0 6px 14px rgba(0, 0, 0, 0.4);
+  transition: transform 0.14s ease, box-shadow 0.16s ease;
+}
+
+.policy-card.team-a {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(255, 255, 255, 0.16), transparent 60%),
+    linear-gradient(160deg, #347086 0%, var(--noir-teal) 50%, var(--noir-teal-deep) 100%);
+}
+
+.policy-card.team-b {
+  background:
+    radial-gradient(circle at 50% 25%, rgba(255, 220, 190, 0.15), transparent 60%),
+    linear-gradient(160deg, #c14133 0%, var(--noir-crimson) 50%, var(--noir-crimson-deep) 100%);
+}
+
+.policy-card.is-selected {
+  transform: translateY(-6px) scale(1.02);
+  box-shadow:
+    0 0 0 3px var(--noir-brass-bright),
+    0 0 24px rgba(230, 198, 126, 0.45),
+    0 12px 24px rgba(0, 0, 0, 0.55);
+}
+
+/* Stembiljetten (JA! / NEIN!) */
+.vote-btn {
+  font-family: var(--font-crest);
+  min-height: 108px;
+  font-size: 1.55rem;
+  letter-spacing: 0.1em;
+  box-shadow:
+    inset 0 0 0 4px rgba(255, 250, 236, 0.18),
+    0 5px 0 rgba(16, 11, 8, 0.55),
+    0 10px 20px rgba(0, 0, 0, 0.42);
+}
+
+/* Regelblokjes */
+.rule-banner {
+  color: var(--noir-ink);
+  border-left: 4px solid var(--noir-brass-dark);
+  background: linear-gradient(90deg, #f3e2bb 0%, #faf1dc 100%);
+  border-radius: 3px;
+  box-shadow: 0 3px 10px rgba(0, 0, 0, 0.22);
+}
+
+.rule-banner.danger {
+  border-left-color: var(--noir-wax);
+  background: linear-gradient(90deg, #f4cfc8 0%, #fae6e1 100%);
+  color: #4f0e0a;
+}
+
+.rule-banner.info {
+  border-left-color: var(--noir-teal);
+  background: linear-gradient(90deg, #d7e6eb 0%, #eef5f7 100%);
+  color: #143340;
+}
+
+/* Art-Deco scheidingslijn */
 .deco-divider {
   display: flex;
   align-items: center;
   gap: 0.6rem;
-  color: var(--c-gold);
+  font-family: var(--font-crest);
+  color: var(--noir-brass-dark);
   font-size: 0.72rem;
   letter-spacing: 0.16em;
   text-transform: uppercase;
@@ -50,15 +616,15 @@ body::before {
   content: '';
   flex: 1;
   height: 1px;
-  background: linear-gradient(90deg, transparent, var(--c-gold), transparent);
+  background: linear-gradient(90deg, transparent, var(--noir-brass), transparent);
 }
 
-/* Stempel-animatie */
+/* Inktstempels */
 .stamp {
   display: inline-block;
-  padding: 0.28rem 0.72rem;
-  font-family: var(--font-display);
-  font-size: 1.3rem;
+  padding: 0.28rem 0.78rem;
+  font-family: var(--font-stamp);
+  font-size: 1.32rem;
   font-weight: 700;
   letter-spacing: 0.1em;
   text-transform: uppercase;
@@ -66,53 +632,44 @@ body::before {
   border-radius: 3px;
   transform: rotate(-3deg);
   box-shadow: inset 0 0 0 1px currentColor;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .stamp-pass {
-  color: var(--c-success);
-  background: rgba(45, 106, 79, 0.09);
+  color: #1c5a40;
+  background: rgba(45, 106, 79, 0.12);
 }
 
 .stamp-reject {
-  color: var(--c-danger);
-  background: rgba(143, 29, 20, 0.09);
+  color: var(--noir-wax);
+  background: rgba(143, 29, 25, 0.12);
 }
 
 .stamp-team-a {
-  color: var(--c-team-a-dark);
-  background: rgba(46, 96, 115, 0.12);
+  color: var(--noir-teal-deep);
+  background: rgba(37, 83, 101, 0.12);
 }
 
 .stamp-team-b {
-  color: var(--c-team-b-dark);
-  background: rgba(178, 58, 43, 0.12);
+  color: var(--noir-crimson-deep);
+  background: rgba(159, 45, 34, 0.14);
 }
 
 .stamp-gold {
-  color: #6e5322;
-  background: rgba(166, 132, 70, 0.14);
+  color: var(--noir-brass-dark);
+  background: rgba(200, 160, 85, 0.18);
 }
 
 .stamp-xl {
   font-size: clamp(1.7rem, 4vw, 2.7rem);
-  padding: 0.4rem 1.05rem;
+  padding: 0.42rem 1.1rem;
   border-width: 4px;
 }
 
 @keyframes stampSlam {
-  0% {
-    opacity: 0;
-    transform: scale(1.9) rotate(-9deg);
-  }
-  65% {
-    opacity: 1;
-    transform: scale(0.95) rotate(-2deg);
-  }
-  100% {
-    opacity: 1;
-    transform: scale(1) rotate(-3deg);
-  }
+  0% { opacity: 0; transform: scale(1.9) rotate(-9deg); }
+  65% { opacity: 1; transform: scale(0.95) rotate(-2deg); }
+  100% { opacity: 1; transform: scale(1) rotate(-3deg); }
 }
 
 .stamp-slam {
@@ -120,43 +677,45 @@ body::before {
 }
 
 @keyframes dangerPulse {
-  0%, 100% { box-shadow: 0 0 0 0 rgba(143, 29, 20, 0.35); }
-  50% { box-shadow: 0 0 0 6px rgba(143, 29, 20, 0); }
+  0%, 100% { box-shadow: 0 0 0 0 rgba(190, 46, 36, 0.42), 0 16px 32px rgba(0, 0, 0, 0.55); }
+  50% { box-shadow: 0 0 0 8px rgba(190, 46, 36, 0), 0 16px 32px rgba(0, 0, 0, 0.55); }
 }
 
 .danger-pulse {
-  animation: dangerPulse 2.4s ease-in-out infinite;
+  animation: dangerPulse 2.3s ease-in-out infinite;
 }
 
-/* Tafelweergave (/board) */
+/* Tafelweergave (/board) — fysiek ogende borden met verzonken sleuven */
 .board-shell {
   min-height: 100dvh;
   max-width: 1280px;
   margin: 0 auto;
-  padding: calc(0.75rem + var(--safe-top)) 1rem calc(1.25rem + var(--safe-bottom));
+  padding: calc(0.85rem + var(--safe-top)) 1rem calc(1.35rem + var(--safe-bottom));
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.95rem;
 }
 
 .board-topbar {
-  background: var(--c-ink);
-  color: var(--c-surface);
-  border: 2px solid var(--c-gold);
-  border-radius: 4px;
-  padding: 0.65rem 1rem;
+  background: linear-gradient(180deg, #211812 0%, #120d0a 100%);
+  color: var(--noir-ivory);
+  border: 2px solid var(--noir-brass);
+  border-radius: 5px;
+  padding: 0.7rem 1rem;
   display: flex;
   flex-wrap: wrap;
   align-items: center;
   justify-content: space-between;
   gap: 0.75rem;
+  box-shadow: 0 10px 24px rgba(0, 0, 0, 0.55);
 }
 
 .board-title {
-  font-family: var(--font-display);
-  font-size: 1.5rem;
-  letter-spacing: 0.08em;
+  font-family: var(--font-crest);
+  font-size: 1.55rem;
+  letter-spacing: 0.09em;
   text-transform: uppercase;
+  color: var(--noir-ivory);
   margin: 0;
 }
 
@@ -168,14 +727,15 @@ body::before {
 }
 
 .board-topbar .btn-ghost {
-  color: var(--c-surface);
-  border-color: var(--c-gold);
+  color: var(--noir-ivory);
+  border-color: var(--noir-brass);
+  background: rgba(200, 160, 85, 0.12);
 }
 
 .board-layout {
   display: grid;
   grid-template-columns: 1fr;
-  gap: 0.9rem;
+  gap: 0.95rem;
   align-items: start;
 }
 
@@ -189,23 +749,38 @@ body::before {
 .board-side-col {
   display: flex;
   flex-direction: column;
-  gap: 0.9rem;
+  gap: 0.95rem;
 }
 
-/* Grote politieke borden */
 .big-board {
-  padding: 1rem;
-  border-width: 3px;
+  padding: 1.05rem;
+  border-width: 2.5px;
+}
+
+.big-board h2 {
+  font-family: var(--font-crest);
+  color: var(--noir-ivory);
+  text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
 .big-board-a {
-  background: linear-gradient(180deg, #e7f0f3 0%, #d4e3e8 100%);
-  border-color: var(--c-team-a-dark);
+  border-color: #7ea8b6;
+  background-image:
+    linear-gradient(180deg, #27596b 0%, #163643 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(205, 232, 240, 0.28),
+    inset 0 0 36px rgba(0, 0, 0, 0.3),
+    0 16px 32px rgba(0, 0, 0, 0.55);
 }
 
 .big-board-b {
-  background: linear-gradient(180deg, #f7e4e1 0%, #eccbc6 100%);
-  border-color: var(--c-team-b-dark);
+  border-color: #d68a7f;
+  background-image:
+    linear-gradient(180deg, #8b241d 0%, #4e120e 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(247, 198, 190, 0.25),
+    inset 0 0 36px rgba(0, 0, 0, 0.35),
+    0 16px 32px rgba(0, 0, 0, 0.55);
 }
 
 .big-track {
@@ -217,9 +792,9 @@ body::before {
 .big-track-6 { grid-template-columns: repeat(6, 1fr); }
 
 .big-slot {
-  min-height: 92px;
-  border: 2.5px dashed rgba(31, 28, 24, 0.45);
-  border-radius: 6px;
+  min-height: 96px;
+  border: 1.5px solid rgba(255, 244, 219, 0.25);
+  border-radius: 5px;
   padding: 0.4rem 0.25rem;
   display: flex;
   flex-direction: column;
@@ -227,39 +802,36 @@ body::before {
   justify-content: center;
   gap: 0.3rem;
   text-align: center;
-  background: rgba(255, 255, 255, 0.48);
-  color: var(--c-ink);
-  transition: transform 0.18s ease;
+  background: rgba(10, 7, 5, 0.34);
+  color: rgba(246, 235, 210, 0.88);
+  box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
 .big-slot.is-danger-slot {
-  border-color: var(--c-danger);
-  border-style: solid;
+  border-color: rgba(230, 198, 126, 0.65);
 }
 
 .big-slot.is-filled-a {
-  border-style: solid;
-  border-color: var(--c-team-a-dark);
-  background: linear-gradient(160deg, var(--c-team-a) 0%, var(--c-team-a-dark) 100%);
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  background: linear-gradient(160deg, #f6eedb 0%, #dce7ea 100%);
+  color: var(--noir-teal-deep);
+  border: 2px solid var(--noir-brass-bright);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
 }
 
 .big-slot.is-filled-b {
-  border-style: solid;
-  border-color: var(--c-team-b-dark);
-  background: linear-gradient(160deg, var(--c-team-b) 0%, var(--c-team-b-dark) 100%);
-  color: #fff;
-  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+  background: linear-gradient(160deg, #f7e6df 0%, #e7beb8 100%);
+  color: var(--noir-crimson-deep);
+  border: 2px solid var(--noir-brass-bright);
+  box-shadow: 0 5px 12px rgba(0, 0, 0, 0.45);
 }
 
 .big-slot-label {
-  font-family: var(--font-display);
-  font-size: 0.78rem;
+  font-family: var(--font-crest);
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
-  line-height: 1.1;
+  line-height: 1.15;
 }
 
 .power-svg {
@@ -267,11 +839,12 @@ body::before {
   height: 28px;
   stroke: currentColor;
   fill: none;
-  stroke-width: 2;
+  stroke-width: 1.9;
   stroke-linecap: round;
   stroke-linejoin: round;
 }
 
+/* Stapels & Election Tracker */
 .board-meta-strip {
   display: grid;
   grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
@@ -279,10 +852,9 @@ body::before {
 }
 
 .deck-box {
-  background: #fffdf8;
-  border: 2px solid var(--c-ink);
-  border-radius: 4px;
-  padding: 0.6rem 0.75rem;
+  border: 1.5px solid var(--noir-brass);
+  border-radius: 5px;
+  padding: 0.65rem 0.8rem;
   display: flex;
   align-items: center;
   justify-content: space-between;
@@ -290,28 +862,49 @@ body::before {
 }
 
 .deck-stack-icon {
-  width: 34px;
-  height: 44px;
-  border: 2px solid var(--c-ink);
-  border-radius: 3px;
-  background: repeating-linear-gradient(45deg, #2b251e, #2b251e 4px, #433a30 4px, #433a30 8px);
-  color: var(--c-surface);
-  font-family: var(--font-display);
-  font-size: 1.05rem;
+  width: 36px;
+  height: 48px;
+  border: 2px solid var(--noir-brass);
+  border-radius: 4px;
+  background: linear-gradient(160deg, #2e221b 0%, #160f0c 100%);
+  color: var(--noir-brass-bright);
+  font-family: var(--font-crest);
+  font-size: 1.08rem;
   font-weight: 700;
   display: flex;
   align-items: center;
   justify-content: center;
-  box-shadow: 3px 3px 0 var(--c-gold);
+  box-shadow:
+    3px 3px 0 #4d3927,
+    5px 5px 0 #1e150e,
+    6px 6px 12px rgba(0, 0, 0, 0.45);
 }
 
 .deck-stack-icon.discard {
-  background: var(--c-paper-dark);
-  color: var(--c-ink);
-  box-shadow: 2px 2px 0 rgba(31, 28, 24, 0.25);
+  background: linear-gradient(160deg, #e7d4ad 0%, #ceb484 100%);
+  color: var(--noir-ink);
+  box-shadow:
+    2px 2px 0 #9f8459,
+    4px 4px 10px rgba(0, 0, 0, 0.35);
 }
 
-/* Tafel-ballot grid & enveloppen */
+.tracker-dot {
+  box-shadow: inset 0 2px 4px rgba(0, 0, 0, 0.25);
+}
+
+.tracker-dot.is-active {
+  background: linear-gradient(180deg, var(--noir-brass-bright), var(--noir-brass-dark));
+  color: #1c140d;
+  border-color: #4f3712;
+  box-shadow: 0 2px 6px rgba(0, 0, 0, 0.35);
+}
+
+.tracker-dot.is-chaos.is-active {
+  background: linear-gradient(180deg, #d84336, var(--noir-wax-dark));
+  color: #fff;
+}
+
+/* Stem-enveloppen op /board */
 .ballot-grid {
   display: grid;
   grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
@@ -319,35 +912,33 @@ body::before {
 }
 
 .ballot-tile {
-  border: 2px solid var(--c-ink);
-  border-radius: 4px;
-  padding: 0.55rem 0.5rem;
-  background: #fffdf8;
+  border-radius: 5px;
+  padding: 0.6rem 0.5rem;
   text-align: center;
   display: flex;
   flex-direction: column;
   align-items: center;
-  gap: 0.25rem;
+  gap: 0.28rem;
 }
 
 .ballot-tile.is-waiting {
-  opacity: 0.62;
+  opacity: 0.68;
   border-style: dashed;
 }
 
 .ballot-tile.is-cast {
-  background: var(--c-paper-dark);
-  border-color: var(--c-gold);
+  background: linear-gradient(180deg, #f3e0b5 0%, #dcc088 100%);
+  border-color: var(--noir-brass-dark);
 }
 
 .ballot-tile.is-ja {
-  background: #e7f0ec;
+  background: linear-gradient(180deg, #e7f2ed 0%, #cbe1d7 100%);
   border-color: var(--c-success);
 }
 
 .ballot-tile.is-nein {
-  background: #f6e1de;
-  border-color: var(--c-danger);
+  background: linear-gradient(180deg, #f8e1dd 0%, #eac3bd 100%);
+  border-color: var(--noir-wax);
 }
 
 .policy-flow-row {
@@ -360,12 +951,12 @@ body::before {
 }
 
 .card-back-mini {
-  width: 34px;
-  height: 48px;
-  border: 2px solid var(--c-ink);
+  width: 36px;
+  height: 52px;
+  border: 2px solid var(--noir-brass);
   border-radius: 4px;
-  background: repeating-linear-gradient(45deg, #2a251f, #2a251f 5px, #3f382f 5px, #3f382f 10px);
-  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+  background: linear-gradient(160deg, #3a2920 0%, #19110d 100%);
+  box-shadow: 2px 3px 8px rgba(0, 0, 0, 0.4);
 }
 
 /* Recap (eindscherm) */
@@ -376,38 +967,35 @@ body::before {
 }
 
 .stat-card {
-  background: #fffdf8;
-  border: 1.5px solid var(--c-gold);
+  border-color: var(--noir-brass);
   border-radius: 4px;
-  padding: 0.55rem 0.65rem;
+  padding: 0.6rem 0.7rem;
 }
 
 .stat-label {
   font-size: 0.7rem;
   font-weight: 700;
   text-transform: uppercase;
-  color: var(--c-muted);
+  color: var(--noir-muted);
   letter-spacing: 0.04em;
 }
 
 .stat-value {
-  font-family: var(--font-display);
-  font-size: 1.25rem;
+  font-family: var(--font-crest);
+  font-size: 1.28rem;
   font-weight: 700;
-  color: var(--c-ink);
+  color: var(--noir-ink);
   line-height: 1.15;
   margin-top: 0.1rem;
 }
 
 .stat-sub {
   font-size: 0.78rem;
-  color: var(--c-muted);
+  color: var(--noir-muted);
   margin-top: 0.1rem;
 }
 
 .recap-round {
-  border: 1.5px solid #c7ba9f;
-  background: #fffdf8;
   border-radius: 4px;
   overflow: hidden;
 }
@@ -426,8 +1014,8 @@ body::before {
 }
 
 .recap-round[open] summary {
-  background: var(--c-paper-dark);
-  border-bottom: 1px solid #c7ba9f;
+  background: var(--noir-parchment-deep);
+  border-bottom: 1px solid #bba377;
 }
 
 .recap-round-body {
@@ -450,32 +1038,32 @@ body::before {
   gap: 0.2rem;
   padding: 0.22rem 0.5rem;
   border-radius: 3px;
-  font-family: var(--font-display);
-  font-size: 0.8rem;
+  font-family: var(--font-crest);
+  font-size: 0.76rem;
   font-weight: 700;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   color: #fff;
-  border: 1.5px solid var(--c-ink);
+  border: 1.5px solid var(--noir-brass-bright);
 }
 
 .mini-policy.team-a {
-  background: var(--c-team-a);
-  border-color: var(--c-team-a-dark);
+  background: var(--noir-teal);
+  border-color: var(--noir-teal-deep);
 }
 
 .mini-policy.team-b {
-  background: var(--c-team-b);
-  border-color: var(--c-team-b-dark);
+  background: var(--noir-crimson);
+  border-color: var(--noir-crimson-deep);
 }
 
 .mini-policy.is-discarded {
-  opacity: 0.45;
+  opacity: 0.42;
   text-decoration: line-through;
 }
 
 .mini-policy.is-enacted {
-  box-shadow: 0 0 0 2px var(--c-gold);
+  box-shadow: 0 0 0 2px var(--noir-brass-bright);
 }
 
 .vote-mini-grid {
@@ -493,18 +1081,19 @@ body::before {
 }
 
 .vote-mini.ja {
-  color: var(--c-success);
+  color: #1c5a40;
   background: #e7f0ec;
 }
 
 .vote-mini.nein {
-  color: var(--c-danger);
+  color: var(--noir-wax);
   background: #f6e1de;
 }
 
+/* Mobiele schaalcorrecties */
 @media (max-width: 520px) {
   .big-slot {
-    min-height: 70px;
+    min-height: 74px;
   }
   .power-svg {
     width: 22px;
@@ -513,6 +1102,36 @@ body::before {
   .big-slot-label {
     font-size: 0.64rem;
   }
+}
+
+/* Klap-menu's & kleine accenten */
+details.collapsible summary {
+  font-family: var(--font-crest);
+  font-size: 0.94rem;
+  color: var(--noir-ink);
+}
+
+details.collapsible summary::before {
+  color: var(--noir-brass-dark);
+}
+
+.track-slot {
+  color: var(--noir-ink);
+  border-color: #8f7447;
+  background: rgba(255, 250, 238, 0.72);
+  box-shadow: inset 0 2px 5px rgba(30, 23, 18, 0.14);
+}
+
+.track-slot.filled-a {
+  background: linear-gradient(160deg, #326c82 0%, var(--noir-teal-deep) 100%);
+  border-color: var(--noir-brass-bright);
+  color: #fff;
+}
+
+.track-slot.filled-b {
+  background: linear-gradient(160deg, #bc3f32 0%, var(--noir-crimson-deep) 100%);
+  border-color: var(--noir-brass-bright);
+  color: #fff;
 }
 
 @media (prefers-reduced-motion: reduce) {
