@@ -1,0 +1,31 @@
+services:
+  secret-hitler:
+    build: .
+    container_name: secret-hitler
+    restart: unless-stopped
+    ports:
+      - "${HOST_PORT:-3080}:3000"
+    environment:
+      PORT: "3000"
+      # Laat leeg om iedereen kamers te laten maken, of stel een pincode in via Portainer env-vars.
+      HOST_PIN: "${HOST_PIN:-}"
+      MAX_ROOMS: "${MAX_ROOMS:-10}"
+      ROOM_TTL_HOURS: "${ROOM_TTL_HOURS:-6}"
+      LOBBY_TTL_MINUTES: "${LOBBY_TTL_MINUTES:-30}"
+      PIN_MAX_ATTEMPTS: "${PIN_MAX_ATTEMPTS:-5}"
+      PIN_WINDOW_MINUTES: "${PIN_WINDOW_MINUTES:-10}"
+      PIN_LOCK_MINUTES: "${PIN_LOCK_MINUTES:-15}"
+      DEFAULT_THEME: "${DEFAULT_THEME:-classic}"
+      # Zet op 1 achter Nginx Proxy Manager / Cloudflare zodat rate-limiting op het echte client-IP werkt.
+      # Zet op 0 als de container direct zonder reverse proxy op je netwerk bereikbaar is.
+      TRUST_PROXY: "${TRUST_PROXY:-1}"
+    mem_limit: 256m
+
+    # Optioneel later: als Nginx Proxy Manager op een gedeeld Docker-netwerk zit,
+    # vervang dan 'ports:' door 'expose: ["3000"]' en haal het commentaar hieronder weg.
+    # networks:
+    #   - proxy_net
+
+# networks:
+#   proxy_net:
+#     external: true
