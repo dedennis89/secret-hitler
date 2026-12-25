@@ -9,6 +9,7 @@ import {
   teamName,
   teamPlural,
 } from './helpers.js';
+import { renderRecapSection } from './views-recap.js';
 
 function renderHoldCard({ holdId, coverTitle, coverHint, secretHtml, revealTeamClass = '', activeHoldId }) {
   const revealed = activeHoldId === holdId;
@@ -286,7 +287,7 @@ function renderActionView({ state, theme, ui }) {
     return `
       <section class="card ${passed ? 'card-team-a' : 'card-team-b'} stack">
         <div class="row-between">
-          <h2 style="margin:0;">${passed ? 'Aangenomen' : 'Afgewezen'}</h2>
+          <span class="stamp stamp-slam ${passed ? 'stamp-pass' : 'stamp-reject'}">${passed ? 'Aangenomen' : 'Afgewezen'}</span>
           <span class="badge badge-ink">${res?.jaCount ?? 0} ${escapeHtml(votesLabel.JA)} · ${res?.neinCount ?? 0} ${escapeHtml(votesLabel.NEIN)}</span>
         </div>
         <p class="small" style="margin:0;">
@@ -574,35 +575,7 @@ function renderActionView({ state, theme, ui }) {
   }
 
   if (phase === 'GAME_OVER') {
-    const winner = state.winner;
-    const reasonText =
-      theme?.gameOverReasons?.[state.winReason]?.[winner] || 'Het spel is afgelopen.';
-    const roleRows = state.players
-      .map((p) => {
-        const cls = p.party === 'TEAM_A' ? 'badge-a' : 'badge-b';
-        return `
-          <li class="player-item ${p.alive ? '' : 'is-dead'}">
-            <strong>${escapeHtml(p.name)}</strong>
-            <span class="badge ${cls}">${escapeHtml(roleName(theme, p.role))}</span>
-          </li>
-        `;
-      })
-      .join('');
-    return `
-      <section class="card ${winner === 'TEAM_A' ? 'card-team-a' : 'card-team-b'} stack">
-        <div class="badge badge-gold" style="align-self:flex-start;">Einde spel</div>
-        <h2 style="font-size:1.85rem;">${escapeHtml(teamPlural(theme, winner))} winnen!</h2>
-        <p class="small" style="margin:0;">${escapeHtml(reasonText)}</p>
-        <h3>Alle rollen</h3>
-        <ul class="player-list">${roleRows}</ul>
-        <p class="tiny muted" style="margin:0;">De visuele ronde-tijdlijn en statistieken volgen in Fase 4.</p>
-        ${
-          isHost
-            ? '<button type="button" class="btn btn-primary btn-full" data-action="reset-to-lobby">Terug naar lobby (nieuwe pot)</button>'
-            : '<p class="tiny muted center" style="margin:0;">De host kan dezelfde groep terugzetten naar de lobby.</p>'
-        }
-      </section>
-    `;
+    return renderRecapSection({ state, theme, isHost, showRematch: true });
   }
 
   return `<section class="card"><p>Onbekende fase: ${escapeHtml(phase)}</p></section>`;

@@ -8,14 +8,22 @@ import {
   saveSession,
 } from './helpers.js';
 import { renderHomeView, renderLobbyView } from './views-lobby.js';
-import { renderBoardPlaceholder, renderGameShell } from './views-game.js';
+import { renderGameShell } from './views-game.js';
+import { playBoardCue, renderBoardView, unlockBoardAudio } from './views-board.js';
 
 const appRoot = document.getElementById('app');
 const toastRoot = document.getElementById('toast-root');
 
 const params = new URLSearchParams(window.location.search);
 const urlRoom = (params.get('room') || '').trim().toUpperCase();
-const urlBoard = params.get('view') === 'board';
+const urlBoard =
+  params.get('view') === 'board' ||
+  window.location.pathname === '/board' ||
+  window.location.pathname.startsWith('/board/');
+const pathRoom = window.location.pathname.startsWith('/board/')
+  ? window.location.pathname.slice('/board/'.length).replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
+  : '';
+const effectiveRoom = urlRoom || pathRoom;
 
 const ctx = {
   socket: null,
@@ -24,10 +32,10 @@ const ctx = {
   theme: null,
   loadedThemeId: null,
   gameState: null,
-  isBoardMode: urlBoard && Boolean(urlRoom),
-  boardRoomCode: urlBoard ? urlRoom : '',
+  isBoardMode: urlBoard && Boolean(effectiveRoom),
+  boardRoomCode: urlBoard ? effectiveRoom : '',
   ui: {
-    prefillRoom: urlBoard ? '' : urlRoom,
+    prefillRoom: urlBoard ? '' : effectiveRoom,
     notice: '',
     tab: 'action',
     adminOpen: false,
@@ -39,8 +47,10 @@ const ctx = {
     confirmReset: false,
     activeHoldId: null,
     reconnectCodes: {},
+    boardSound: false,
   },
   prevPhaseKey: '',
+  prevBoardSnapshot: null,
   dragPlayerId: null,
 };
 
@@ -107,7 +117,7 @@ function render() {
   }
 
   if (ctx.isBoardMode || ctx.gameState.isBoardView) {
-    appRoot.innerHTML = renderBoardPlaceholder({
+    appRoot.innerHTML = renderBoardView({
       state: ctx.gameState,
       theme: ctx.theme,
       ui: ctx.ui,
@@ -254,6 +264,31 @@ function setupSocket() {
     ctx.gameState = nextState;
     ctx.ui.notice = '';
     await ensureTheme(nextState.themeId);
+    if (ctx.isBoardMode || nextState.isBoardView) {
+      const snap = {
+        phase: nextState.phase,
+        enactedA: nextState.board.enacted.TEAM_A,
+        enactedB: nextState.board.enacted.TEAM_B,
+        dangerZone: nextState.board.dangerZone,
+        passed: nextState.voteReveal?.passed ?? null,
+        winner: nextState.winner,
+      };
+      if (ctx.prevBoardSnapshot && ctx.ui.boardSound) {
+        const prev = ctx.prevBoardSnapshot;
+        if (snap.phase === 'GAME_OVER' && prev.phase !== 'GAME_OVER') {
+          playBoardCue(snap.winner === 'TEAM_A' ? 'game_over_a' : 'game_over_b');
+        } else if (snap.enactedA > prev.enactedA) {
+          playBoardCue('policy_a');
+        } else if (snap.enactedB > prev.enactedB) {
+          playBoardCue(snap.dangerZone && !prev.dangerZone ? 'danger' : 'policy_b');
+        } else if (snap.phase === 'VOTE_REVEAL' && prev.phase !== 'VOTE_REVEAL') {
+          playBoardCue(snap.passed ? 'vote_pass' : 'vote_fail');
+        }
+      }
+      ctx.prevBoardSnapshot = snap;
+    } else {
+      ctx.prevBoardSnapshot = null;
+    }
     syncDraftFromLobby();
     render();
   });
@@ -584,6 +619,41 @@ appRoot.addEventListener('click', async (e) => {
       ctx.ui.reconnectCodes[res.targetId] = { code: res.code, expiresAt: res.expiresAt };
       render();
     }
+    return;
+  }
+
+  if (action === 'toggle-board-sound') {
+    ctx.ui.boardSound = !ctx.ui.boardSound;
+    if (ctx.ui.boardSound) {
+      unlockBoardAudio();
+      playBoardCue('unlock');
+    }
+    render();
+    return;
+  }
+
+  if (action === 'toggle-fullscreen') {
+    try {
+      if (document.fullscreenElement) {
+        await document.exitFullscreen();
+      } else if (document.documentElement.requestFullscreen) {
+        await document.documentElement.requestFullscreen();
+      }
+    } catch {
+      showToast('Schermvullend wordt niet ondersteund door deze browser.', 'error');
+    }
+    return;
+  }
+
+  if (action === 'exit-board') {
+    await emitAck('room:leave');
+    ctx.isBoardMode = false;
+    ctx.boardRoomCode = '';
+    ctx.prevBoardSnapshot = null;
+    ctx.gameState = null;
+    setUrlRoom('', false);
+    releaseWakeLock();
+    render();
   }
 });
 

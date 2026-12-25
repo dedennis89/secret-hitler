@@ -608,6 +608,11 @@ httpServer.listen(config.port, () => {
   console.log(
     `Secret Hitler backend luistert op poort ${config.port} | themes: ${Array.from(themes.keys()).join(', ') || 'geen'} | PIN: ${config.hostPin ? 'aan' : 'uit'}`
   );
+  if (config.trustProxy && !config.hostPin) {
+    console.warn(
+      '[security] WAARSCHUWING: TRUST_PROXY staat aan maar HOST_PIN is leeg. Stel HOST_PIN in via Portainer Environment variables voordat je de server publiek openzet.'
+    );
+  }
 });
 
 function shutdown(signal) {

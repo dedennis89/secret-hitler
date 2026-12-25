@@ -1,0 +1,523 @@
+/* Subtiele papierkorrel via inline SVG data-URI (geen externe requests). */
+body::before {
+  content: '';
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  z-index: 0;
+  opacity: 0.045;
+  background-image: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' width='120' height='120' viewBox='0 0 120 120'%3E%3Cfilter id='n'%3E%3CfeTurbulence type='fractalNoise' baseFrequency='0.85' numOctaves='2' stitchTiles='stitch'/%3E%3C/filter%3E%3Crect width='120' height='120' filter='url(%23n)' opacity='1'/%3E%3C/svg%3E");
+}
+
+#app,
+.game-shell,
+.board-shell {
+  position: relative;
+  z-index: 1;
+}
+
+/* Art-Deco dubbel kader met gouden hoekaccenten */
+.card,
+.deco-frame {
+  position: relative;
+}
+
+.brand-header {
+  position: relative;
+  border-top: 3px double var(--c-gold);
+  border-bottom: 3px double var(--c-gold);
+  padding: 0.7rem 0.5rem 0.55rem;
+}
+
+.brand-title {
+  letter-spacing: 0.08em;
+  text-shadow: 2px 2px 0 rgba(166, 132, 70, 0.25);
+}
+
+.deco-divider {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  color: var(--c-gold);
+  font-size: 0.72rem;
+  letter-spacing: 0.16em;
+  text-transform: uppercase;
+  font-weight: 700;
+}
+
+.deco-divider::before,
+.deco-divider::after {
+  content: '';
+  flex: 1;
+  height: 1px;
+  background: linear-gradient(90deg, transparent, var(--c-gold), transparent);
+}
+
+/* Stempel-animatie */
+.stamp {
+  display: inline-block;
+  padding: 0.28rem 0.72rem;
+  font-family: var(--font-display);
+  font-size: 1.3rem;
+  font-weight: 700;
+  letter-spacing: 0.1em;
+  text-transform: uppercase;
+  border: 3px solid currentColor;
+  border-radius: 3px;
+  transform: rotate(-3deg);
+  box-shadow: inset 0 0 0 1px currentColor;
+  line-height: 1.1;
+}
+
+.stamp-pass {
+  color: var(--c-success);
+  background: rgba(45, 106, 79, 0.09);
+}
+
+.stamp-reject {
+  color: var(--c-danger);
+  background: rgba(143, 29, 20, 0.09);
+}
+
+.stamp-team-a {
+  color: var(--c-team-a-dark);
+  background: rgba(46, 96, 115, 0.12);
+}
+
+.stamp-team-b {
+  color: var(--c-team-b-dark);
+  background: rgba(178, 58, 43, 0.12);
+}
+
+.stamp-gold {
+  color: #6e5322;
+  background: rgba(166, 132, 70, 0.14);
+}
+
+.stamp-xl {
+  font-size: clamp(1.7rem, 4vw, 2.7rem);
+  padding: 0.4rem 1.05rem;
+  border-width: 4px;
+}
+
+@keyframes stampSlam {
+  0% {
+    opacity: 0;
+    transform: scale(1.9) rotate(-9deg);
+  }
+  65% {
+    opacity: 1;
+    transform: scale(0.95) rotate(-2deg);
+  }
+  100% {
+    opacity: 1;
+    transform: scale(1) rotate(-3deg);
+  }
+}
+
+.stamp-slam {
+  animation: stampSlam 0.36s cubic-bezier(0.22, 1, 0.36, 1) both;
+}
+
+@keyframes dangerPulse {
+  0%, 100% { box-shadow: 0 0 0 0 rgba(143, 29, 20, 0.35); }
+  50% { box-shadow: 0 0 0 6px rgba(143, 29, 20, 0); }
+}
+
+.danger-pulse {
+  animation: dangerPulse 2.4s ease-in-out infinite;
+}
+
+/* Tafelweergave (/board) */
+.board-shell {
+  min-height: 100dvh;
+  max-width: 1280px;
+  margin: 0 auto;
+  padding: calc(0.75rem + var(--safe-top)) 1rem calc(1.25rem + var(--safe-bottom));
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+.board-topbar {
+  background: var(--c-ink);
+  color: var(--c-surface);
+  border: 2px solid var(--c-gold);
+  border-radius: 4px;
+  padding: 0.65rem 1rem;
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.75rem;
+}
+
+.board-title {
+  font-family: var(--font-display);
+  font-size: 1.5rem;
+  letter-spacing: 0.08em;
+  text-transform: uppercase;
+  margin: 0;
+}
+
+.board-controls {
+  display: flex;
+  align-items: center;
+  gap: 0.45rem;
+  flex-wrap: wrap;
+}
+
+.board-topbar .btn-ghost {
+  color: var(--c-surface);
+  border-color: var(--c-gold);
+}
+
+.board-layout {
+  display: grid;
+  grid-template-columns: 1fr;
+  gap: 0.9rem;
+  align-items: start;
+}
+
+@media (min-width: 900px) {
+  .board-layout {
+    grid-template-columns: minmax(0, 1.75fr) minmax(290px, 0.95fr);
+  }
+}
+
+.board-main-col,
+.board-side-col {
+  display: flex;
+  flex-direction: column;
+  gap: 0.9rem;
+}
+
+/* Grote politieke borden */
+.big-board {
+  padding: 1rem;
+  border-width: 3px;
+}
+
+.big-board-a {
+  background: linear-gradient(180deg, #e7f0f3 0%, #d4e3e8 100%);
+  border-color: var(--c-team-a-dark);
+}
+
+.big-board-b {
+  background: linear-gradient(180deg, #f7e4e1 0%, #eccbc6 100%);
+  border-color: var(--c-team-b-dark);
+}
+
+.big-track {
+  display: grid;
+  gap: 0.5rem;
+}
+
+.big-track-5 { grid-template-columns: repeat(5, 1fr); }
+.big-track-6 { grid-template-columns: repeat(6, 1fr); }
+
+.big-slot {
+  min-height: 92px;
+  border: 2.5px dashed rgba(31, 28, 24, 0.45);
+  border-radius: 6px;
+  padding: 0.4rem 0.25rem;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.3rem;
+  text-align: center;
+  background: rgba(255, 255, 255, 0.48);
+  color: var(--c-ink);
+  transition: transform 0.18s ease;
+}
+
+.big-slot.is-danger-slot {
+  border-color: var(--c-danger);
+  border-style: solid;
+}
+
+.big-slot.is-filled-a {
+  border-style: solid;
+  border-color: var(--c-team-a-dark);
+  background: linear-gradient(160deg, var(--c-team-a) 0%, var(--c-team-a-dark) 100%);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.big-slot.is-filled-b {
+  border-style: solid;
+  border-color: var(--c-team-b-dark);
+  background: linear-gradient(160deg, var(--c-team-b) 0%, var(--c-team-b-dark) 100%);
+  color: #fff;
+  box-shadow: 0 3px 0 rgba(0, 0, 0, 0.2);
+}
+
+.big-slot-label {
+  font-family: var(--font-display);
+  font-size: 0.78rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  line-height: 1.1;
+}
+
+.power-svg {
+  width: 28px;
+  height: 28px;
+  stroke: currentColor;
+  fill: none;
+  stroke-width: 2;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.board-meta-strip {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(150px, 1fr));
+  gap: 0.65rem;
+}
+
+.deck-box {
+  background: #fffdf8;
+  border: 2px solid var(--c-ink);
+  border-radius: 4px;
+  padding: 0.6rem 0.75rem;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.5rem;
+}
+
+.deck-stack-icon {
+  width: 34px;
+  height: 44px;
+  border: 2px solid var(--c-ink);
+  border-radius: 3px;
+  background: repeating-linear-gradient(45deg, #2b251e, #2b251e 4px, #433a30 4px, #433a30 8px);
+  color: var(--c-surface);
+  font-family: var(--font-display);
+  font-size: 1.05rem;
+  font-weight: 700;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-shadow: 3px 3px 0 var(--c-gold);
+}
+
+.deck-stack-icon.discard {
+  background: var(--c-paper-dark);
+  color: var(--c-ink);
+  box-shadow: 2px 2px 0 rgba(31, 28, 24, 0.25);
+}
+
+/* Tafel-ballot grid & enveloppen */
+.ballot-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fill, minmax(125px, 1fr));
+  gap: 0.55rem;
+}
+
+.ballot-tile {
+  border: 2px solid var(--c-ink);
+  border-radius: 4px;
+  padding: 0.55rem 0.5rem;
+  background: #fffdf8;
+  text-align: center;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 0.25rem;
+}
+
+.ballot-tile.is-waiting {
+  opacity: 0.62;
+  border-style: dashed;
+}
+
+.ballot-tile.is-cast {
+  background: var(--c-paper-dark);
+  border-color: var(--c-gold);
+}
+
+.ballot-tile.is-ja {
+  background: #e7f0ec;
+  border-color: var(--c-success);
+}
+
+.ballot-tile.is-nein {
+  background: #f6e1de;
+  border-color: var(--c-danger);
+}
+
+.policy-flow-row {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 0.75rem;
+  flex-wrap: wrap;
+  padding: 0.5rem 0;
+}
+
+.card-back-mini {
+  width: 34px;
+  height: 48px;
+  border: 2px solid var(--c-ink);
+  border-radius: 4px;
+  background: repeating-linear-gradient(45deg, #2a251f, #2a251f 5px, #3f382f 5px, #3f382f 10px);
+  box-shadow: 2px 2px 0 rgba(0, 0, 0, 0.2);
+}
+
+/* Recap (eindscherm) */
+.recap-stats-grid {
+  display: grid;
+  grid-template-columns: repeat(auto-fit, minmax(135px, 1fr));
+  gap: 0.55rem;
+}
+
+.stat-card {
+  background: #fffdf8;
+  border: 1.5px solid var(--c-gold);
+  border-radius: 4px;
+  padding: 0.55rem 0.65rem;
+}
+
+.stat-label {
+  font-size: 0.7rem;
+  font-weight: 700;
+  text-transform: uppercase;
+  color: var(--c-muted);
+  letter-spacing: 0.04em;
+}
+
+.stat-value {
+  font-family: var(--font-display);
+  font-size: 1.25rem;
+  font-weight: 700;
+  color: var(--c-ink);
+  line-height: 1.15;
+  margin-top: 0.1rem;
+}
+
+.stat-sub {
+  font-size: 0.78rem;
+  color: var(--c-muted);
+  margin-top: 0.1rem;
+}
+
+.recap-round {
+  border: 1.5px solid #c7ba9f;
+  background: #fffdf8;
+  border-radius: 4px;
+  overflow: hidden;
+}
+
+.recap-round summary {
+  list-style: none;
+  cursor: pointer;
+  padding: 0.6rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.3rem;
+}
+
+.recap-round summary::-webkit-details-marker {
+  display: none;
+}
+
+.recap-round[open] summary {
+  background: var(--c-paper-dark);
+  border-bottom: 1px solid #c7ba9f;
+}
+
+.recap-round-body {
+  padding: 0.65rem 0.7rem;
+  display: flex;
+  flex-direction: column;
+  gap: 0.55rem;
+}
+
+.mini-card-row {
+  display: flex;
+  align-items: center;
+  gap: 0.4rem;
+  flex-wrap: wrap;
+}
+
+.mini-policy {
+  display: inline-flex;
+  align-items: center;
+  gap: 0.2rem;
+  padding: 0.22rem 0.5rem;
+  border-radius: 3px;
+  font-family: var(--font-display);
+  font-size: 0.8rem;
+  font-weight: 700;
+  letter-spacing: 0.04em;
+  text-transform: uppercase;
+  color: #fff;
+  border: 1.5px solid var(--c-ink);
+}
+
+.mini-policy.team-a {
+  background: var(--c-team-a);
+  border-color: var(--c-team-a-dark);
+}
+
+.mini-policy.team-b {
+  background: var(--c-team-b);
+  border-color: var(--c-team-b-dark);
+}
+
+.mini-policy.is-discarded {
+  opacity: 0.45;
+  text-decoration: line-through;
+}
+
+.mini-policy.is-enacted {
+  box-shadow: 0 0 0 2px var(--c-gold);
+}
+
+.vote-mini-grid {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.3rem;
+}
+
+.vote-mini {
+  font-size: 0.72rem;
+  padding: 0.14rem 0.4rem;
+  border-radius: 3px;
+  border: 1px solid currentColor;
+  font-weight: 600;
+}
+
+.vote-mini.ja {
+  color: var(--c-success);
+  background: #e7f0ec;
+}
+
+.vote-mini.nein {
+  color: var(--c-danger);
+  background: #f6e1de;
+}
+
+@media (max-width: 520px) {
+  .big-slot {
+    min-height: 70px;
+  }
+  .power-svg {
+    width: 22px;
+    height: 22px;
+  }
+  .big-slot-label {
+    font-size: 0.64rem;
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .stamp-slam,
+  .danger-pulse {
+    animation: none !important;
+  }
+}
