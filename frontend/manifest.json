@@ -1,0 +1,10 @@
+{
+  "name": "Secret Hitler",
+  "short_name": "Secret Hitler",
+  "description": "Webversie van Secret Hitler voor telefoons met tafelweergave (CC BY-NC-SA 4.0).",
+  "start_url": "/",
+  "display": "standalone",
+  "orientation": "portrait",
+  "background_color": "#F2E6CE",
+  "theme_color": "#1F1C18"
+}

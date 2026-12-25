@@ -3,6 +3,7 @@ import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 import express from 'express';
+import QRCode from 'qrcode';
 import { Server } from 'socket.io';
 import { loadConfig } from './config.js';
 import {
@@ -110,6 +111,36 @@ app.get('/api/rooms/:code/exists', (req, res) => {
     playerCount: room.state.players.length,
     paused: room.state.paused,
   });
+});
+
+app.get('/api/rooms/:code/qr.svg', async (req, res) => {
+  const room = store.getRoom(req.params.code);
+  if (!room) {
+    res.status(404).send('Kamer niet gevonden');
+    return;
+  }
+  const host = req.get('host');
+  if (!host) {
+    res.status(400).send('Host-header ontbreekt');
+    return;
+  }
+  const protocol = req.protocol === 'https' ? 'https' : 'http';
+  const viewParam = req.query.view === 'board' ? '&view=board' : '';
+  const joinUrl = `${protocol}://${host}/?room=${encodeURIComponent(room.roomCode)}${viewParam}`;
+
+  try {
+    const svg = await QRCode.toString(joinUrl, {
+      type: 'svg',
+      margin: 1,
+      width: 240,
+      color: { dark: '#1F1C18', light: '#FAF3E4' },
+    });
+    res.setHeader('Cache-Control', 'no-store');
+    res.type('image/svg+xml').send(svg);
+  } catch (err) {
+    console.error('[qr] Kon QR-code niet genereren:', err.message);
+    res.status(500).send('QR-fout');
+  }
 });
 
 if (existsSync(FRONTEND_DIR)) {
