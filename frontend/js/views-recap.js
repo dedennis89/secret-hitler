@@ -1,3 +1,4 @@
+import { artPolicyEmblem, artTokenIcon } from './art.js';
 import {
   escapeHtml,
   getPlayerName,
@@ -22,7 +23,7 @@ function formatDuration(ms) {
 function renderPolicyFlow(entry, theme) {
   if (!Array.isArray(entry.drawnCards) || entry.drawnCards.length === 0) return '';
 
-  // Markeer hoogstens één kaart als afgelegd (voorkomt dubbel doorstrepen bij gelijke kaarten).
+  // Markeer hoogstens één kaart als afgelegd (voorkomt dubbel doorstrepen bij dubbele kaarten).
   let presDiscardRemaining = entry.presidentDiscarded ? 1 : 0;
   const drawnHtml = entry.drawnCards
     .map((card) => {
@@ -32,7 +33,7 @@ function renderPolicyFlow(entry, theme) {
         presDiscardRemaining -= 1;
       }
       const cls = card === 'TEAM_A' ? 'team-a' : 'team-b';
-      return `<span class="mini-policy ${cls} ${discarded ? 'is-discarded' : ''}" title="${discarded ? 'Afgelegd door President' : 'Doorgestuurd'}">${escapeHtml(policyShort(theme, card))}</span>`;
+      return `<span class="mini-decree ${cls} ${discarded ? 'is-discarded' : ''}" title="${discarded ? 'Afgelegd door President' : 'Doorgestuurd'}">${artPolicyEmblem(card, '')}${escapeHtml(policyShort(theme, card))}</span>`;
     })
     .join('');
 
@@ -44,32 +45,33 @@ function renderPolicyFlow(entry, theme) {
       .map((card) => {
         const cls = card === 'TEAM_A' ? 'team-a' : 'team-b';
         if (entry.vetoApproved) {
-          return `<span class="mini-policy ${cls} is-discarded" title="Afgelegd via veto">${escapeHtml(policyShort(theme, card))}</span>`;
+          return `<span class="mini-decree ${cls} is-discarded" title="Afgelegd via veto">${artPolicyEmblem(card, '')}${escapeHtml(policyShort(theme, card))}</span>`;
         }
         if (enactedRemaining > 0 && card === entry.enactedPolicy) {
           enactedRemaining -= 1;
-          return `<span class="mini-policy ${cls} is-enacted" title="Aangenomen wet">${escapeHtml(policyShort(theme, card))} ✓</span>`;
+          return `<span class="mini-decree ${cls} is-enacted" title="Aangenomen wet">${artPolicyEmblem(card, '')}${escapeHtml(policyShort(theme, card))} ✓</span>`;
         }
         if (chancDiscardRemaining > 0 && card === entry.chancellorDiscarded) {
           chancDiscardRemaining -= 1;
-          return `<span class="mini-policy ${cls} is-discarded" title="Afgelegd door Kanselier">${escapeHtml(policyShort(theme, card))}</span>`;
+          return `<span class="mini-decree ${cls} is-discarded" title="Afgelegd door Kanselier">${artPolicyEmblem(card, '')}${escapeHtml(policyShort(theme, card))}</span>`;
         }
-        return `<span class="mini-policy ${cls}">${escapeHtml(policyShort(theme, card))}</span>`;
+        return `<span class="mini-decree ${cls}">${artPolicyEmblem(card, '')}${escapeHtml(policyShort(theme, card))}</span>`;
       })
       .join('');
   }
 
   return `
-    <div class="stack" style="gap:0.35rem;">
+    <div class="stack" style="gap:0.4rem;">
       <div class="mini-card-row">
-        <span class="tiny muted" style="min-width:92px;font-weight:700;">Getrokken (3):</span>
+        <span class="tiny muted" style="min-width:88px;font-weight:700;">Getrokken (3):</span>
         ${drawnHtml}
       </div>
       ${
         chancHtml
           ? `
         <div class="mini-card-row">
-          <span class="tiny muted" style="min-width:92px;font-weight:700;">Kanselier (2):</span>
+          <span class="tiny muted" style="min-width:88px;font-weight:700;">Kanselier (2):</span>
+          <span class="flow-arrow" aria-hidden="true">→</span>
           ${chancHtml}
         </div>
       `
@@ -115,28 +117,35 @@ export function renderRecapSection({ state, theme, isHost = false, showRematch =
   const mostPres = formatLeaderList(recap?.highlights?.mostPresident, '×');
   const mostDown = formatLeaderList(recap?.highlights?.mostVotedDown, '×');
   const mostAligned = formatLeaderList(recap?.highlights?.mostAligned, '%');
+  const roundCount = recap?.rounds?.length ?? state.history?.length ?? 0;
 
   const playerRows = (recap?.players || state.players)
     .map((p) => {
-      const cls = p.party === 'TEAM_A' ? 'badge-a' : 'badge-b';
+      const party = p.party === 'TEAM_A' ? 'TEAM_A' : 'TEAM_B';
+      const cls = party === 'TEAM_A' ? 'badge-a' : 'badge-b';
+      const emblemCls = party === 'TEAM_A' ? 'is-a' : 'is-b';
       const detail =
         typeof p.timesPresident === 'number'
           ? `Pres: ${p.timesPresident}× · Weggestemd: ${p.timesVotedDown}× · Team-lijn: ${p.alignedRate !== null ? `${p.alignedRate}%` : '—'}`
           : '';
       return `
-        <li class="player-item ${p.alive ? '' : 'is-dead'}" style="flex-direction:column;align-items:stretch;gap:0.2rem;">
-          <div class="row-between">
-            <strong>${escapeHtml(p.name)}${!p.alive ? ' (dood)' : ''}</strong>
-            <span class="badge ${cls}">${escapeHtml(roleName(theme, p.role))}</span>
+        <li class="recap-role-item ${p.alive ? '' : 'is-dead'}">
+          ${artPolicyEmblem(party, `recap-role-emblem ${emblemCls}`)}
+          <div style="flex:1;min-width:0;">
+            <div class="row-between" style="gap:0.35rem;flex-wrap:wrap;">
+              <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}${!p.alive ? ` ${artTokenIcon('dead')}` : ''}</strong>
+              <span class="badge ${cls}">${escapeHtml(roleName(theme, p.role))}</span>
+            </div>
+            ${detail ? `<div class="tiny muted" style="margin-top:0.15rem;">${escapeHtml(detail)}</div>` : ''}
           </div>
-          ${detail ? `<div class="tiny muted">${escapeHtml(detail)}</div>` : ''}
         </li>
       `;
     })
     .join('');
 
-  const roundsHtml = (recap?.rounds || [])
-    .map((entry) => {
+  const rounds = recap?.rounds || [];
+  const roundsHtml = rounds
+    .map((entry, idx) => {
       const presName = getPlayerName(state, entry.presidentId);
       const chancName = getPlayerName(state, entry.chancellorId);
 
@@ -181,7 +190,7 @@ export function renderRecapSection({ state, theme, isHost = false, showRematch =
         .join('');
 
       return `
-        <details class="recap-round">
+        <details class="recap-round" ${idx === rounds.length - 1 ? 'open' : ''}>
           <summary>
             <div class="row-between">
               <strong class="small">R${entry.roundNumber}: ${escapeHtml(presName)} + ${escapeHtml(chancName)}</strong>
@@ -204,29 +213,36 @@ export function renderRecapSection({ state, theme, isHost = false, showRematch =
     .join('');
 
   return `
-    <div class="stack" style="gap:0.9rem;">
-      <section class="card ${winner === 'TEAM_A' ? 'card-team-a' : 'card-team-b'} stack center">
-        <div class="deco-divider">Einde van de zitting</div>
+    <article class="news-sheet stack" style="gap:1rem;">
+      <header class="news-masthead">
+        <div class="news-kicker-row">
+          <span>Staatsarchief · Kamer ${escapeHtml(state.roomCode)}</span>
+          <span>${roundCount} stemming${roundCount === 1 ? '' : 'en'}</span>
+        </div>
+        <h2 class="news-paper-title">Extra Editie</h2>
+      </header>
+
+      <div class="center stack" style="gap:0.55rem;">
         <div>
           <span class="stamp stamp-xl stamp-slam ${winner === 'TEAM_A' ? 'stamp-team-a' : 'stamp-team-b'}">
             ${escapeHtml(teamPlural(theme, winner))} winnen!
           </span>
         </div>
-        <p class="small" style="margin:0;">${escapeHtml(reasonText)}</p>
+        <h3 class="news-headline">${escapeHtml(reasonText)}</h3>
         ${
           showRematch
             ? isHost
-              ? '<button type="button" class="btn btn-primary btn-full" data-action="reset-to-lobby">Terug naar lobby (nieuwe pot)</button>'
+              ? '<button type="button" class="btn btn-primary btn-full" style="margin-top:0.25rem;" data-action="reset-to-lobby">Nieuwe zitting (terug naar lobby)</button>'
               : '<p class="tiny muted" style="margin:0;">De host kan dezelfde groep terugzetten naar de lobby.</p>'
             : ''
         }
-      </section>
+      </div>
 
       ${
         recap
           ? `
-        <section class="card stack">
-          <h3>Statistieken (feitelijk)</h3>
+        <section class="stack" style="gap:0.55rem;">
+          <h3 class="news-section-head">Dossierstatistieken</h3>
           <div class="recap-stats-grid">
             <div class="stat-card">
               <div class="stat-label">${escapeHtml(statLabels.mostPresident || 'Vaakst President')}</div>
@@ -254,22 +270,22 @@ export function renderRecapSection({ state, theme, isHost = false, showRematch =
           : ''
       }
 
-      <section class="card stack">
-        <h3>Alle rollen</h3>
-        <ul class="player-list">${playerRows}</ul>
+      <section class="stack" style="gap:0.55rem;">
+        <h3 class="news-section-head">Ontmaskerde rollen</h3>
+        <ul class="recap-roles-grid">${playerRows}</ul>
       </section>
 
       ${
-        recap && recap.rounds.length > 0
+        rounds.length > 0
           ? `
-        <section class="card stack">
-          <h3>Ronde-tijdlijn (${recap.rounds.length} stemmingen)</h3>
-          <p class="tiny muted" style="margin:0;">Tik op een ronde om de exacte getrokken kaarten, eventuele machten en alle stemmen open te klappen.</p>
+        <section class="stack" style="gap:0.55rem;">
+          <h3 class="news-section-head">Ronde-archief (${rounds.length} stemmingen)</h3>
+          <p class="tiny muted" style="margin:0;">Tik op een ronde om de exacte kaarten, eventuele machten en alle stemmen open te klappen.</p>
           <div class="stack" style="gap:0.45rem;">${roundsHtml}</div>
         </section>
       `
           : ''
       }
-    </div>
+    </article>
   `;
 }

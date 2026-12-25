@@ -1,3 +1,4 @@
+import { artEmblemMain, artPolicyEmblem, artPowerIcon, artTokenIcon, artWaxSeal } from './art.js';
 import {
   escapeHtml,
   getPlayerName,
@@ -73,30 +74,24 @@ export function playBoardCue(cue) {
   }
 }
 
-function powerIconSvg(powerKey) {
-  if (powerKey === 'INVESTIGATE') {
-    return '<svg class="power-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="11" cy="11" r="6"/><line x1="15.5" y1="15.5" x2="21" y2="21"/></svg>';
-  }
-  if (powerKey === 'PEEK') {
-    return '<svg class="power-svg" viewBox="0 0 24 24" aria-hidden="true"><path d="M2 12s3.8-6.5 10-6.5S22 12 22 12s-3.8 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="2.8"/></svg>';
-  }
-  if (powerKey === 'SPECIAL_ELECTION') {
-    return '<svg class="power-svg" viewBox="0 0 24 24" aria-hidden="true"><polygon points="12 3 14.9 8.9 21.4 9.8 16.7 14.4 17.8 20.8 12 17.8 6.2 20.8 7.3 14.4 2.6 9.8 9.1 8.9 12 3"/></svg>';
-  }
-  if (powerKey === 'EXECUTION') {
-    return '<svg class="power-svg" viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="7"/><line x1="12" y1="2" x2="12" y2="7"/><line x1="12" y1="17" x2="12" y2="22"/><line x1="2" y1="12" x2="7" y2="12"/><line x1="17" y1="12" x2="22" y2="12"/></svg>';
-  }
-  return '';
-}
-
 function renderPolicyBoards(state, theme) {
   const powers = state.board.powers || {};
   const libSlots = Array.from({ length: 5 }, (_, i) => {
     const filled = i < state.board.enacted.TEAM_A;
     const isWin = i === 4;
+    if (filled) {
+      return `
+        <div class="big-slot is-filled-a">
+          <div class="slot-decree">
+            ${artPolicyEmblem('TEAM_A', 'art-policy-emblem')}
+            <span class="big-slot-label">${escapeHtml(policyShort(theme, 'TEAM_A'))}</span>
+          </div>
+        </div>
+      `;
+    }
     return `
-      <div class="big-slot ${filled ? 'is-filled-a' : ''}">
-        <span class="big-slot-label">${filled ? escapeHtml(policyLabel(theme, 'TEAM_A')) : isWin ? 'WINST' : `${i + 1}`}</span>
+      <div class="big-slot">
+        <span class="big-slot-label">${isWin ? 'WINST' : `${i + 1}`}</span>
       </div>
     `;
   }).join('');
@@ -106,24 +101,37 @@ function renderPolicyBoards(state, theme) {
     const filled = i < state.board.enacted.TEAM_B;
     const pKey = powers[num];
     const danger = num >= 3 && num <= 5;
+    if (filled) {
+      return `
+        <div class="big-slot is-filled-b">
+          <div class="slot-decree">
+            ${artPolicyEmblem('TEAM_B', 'art-policy-emblem')}
+            <span class="big-slot-label">${escapeHtml(policyShort(theme, 'TEAM_B'))}</span>
+          </div>
+        </div>
+      `;
+    }
     let label = num === 6 ? 'WINST' : pKey ? powerShort(theme, pKey) : `${num}`;
     if (num === 5) label = `${label} +Veto`;
     return `
-      <div class="big-slot ${filled ? 'is-filled-b' : ''} ${danger && !filled ? 'is-danger-slot' : ''}">
-        ${!filled && pKey ? powerIconSvg(pKey) : ''}
-        <span class="big-slot-label">${escapeHtml(filled ? policyLabel(theme, 'TEAM_B') : label)}</span>
+      <div class="big-slot ${danger ? 'is-danger-slot' : ''}">
+        ${pKey ? artPowerIcon(pKey, 'power-svg') : ''}
+        <span class="big-slot-label">${escapeHtml(label)}</span>
       </div>
     `;
   }).join('');
 
   const dots = [1, 2, 3]
-    .map((n) => `<span class="tracker-dot ${n <= state.board.electionTracker ? 'is-active' : ''} ${n === 3 ? 'is-chaos' : ''}">${n}</span>`)
+    .map(
+      (n) =>
+        `<span class="tracker-dot ${n <= state.board.electionTracker ? 'is-active' : ''} ${n === 3 ? 'is-chaos' : ''}">${n}</span>`
+    )
     .join('');
 
   return `
     <section class="card big-board big-board-a stack">
       <div class="row-between">
-        <h2 style="color:var(--c-team-a-dark);margin:0;">${escapeHtml(teamPlural(theme, 'TEAM_A'))}</h2>
+        <h2 style="margin:0;">${escapeHtml(teamPlural(theme, 'TEAM_A'))}</h2>
         <span class="badge badge-a">${state.board.enacted.TEAM_A} / 5</span>
       </div>
       <div class="big-track big-track-5">${libSlots}</div>
@@ -131,7 +139,7 @@ function renderPolicyBoards(state, theme) {
 
     <section class="card big-board big-board-b stack ${state.board.dangerZone && state.phase !== 'GAME_OVER' ? 'danger-pulse' : ''}">
       <div class="row-between">
-        <h2 style="color:var(--c-team-b-dark);margin:0;">${escapeHtml(teamPlural(theme, 'TEAM_B'))} <span class="tiny muted">(${escapeHtml(state.board.type)})</span></h2>
+        <h2 style="margin:0;">${escapeHtml(teamPlural(theme, 'TEAM_B'))} <span class="tiny" style="opacity:0.8;">(${escapeHtml(state.board.type)})</span></h2>
         <div class="row">
           ${state.board.vetoUnlocked ? '<span class="badge badge-gold">Veto actief</span>' : ''}
           <span class="badge badge-b">${state.board.enacted.TEAM_B} / 6</span>
@@ -144,7 +152,7 @@ function renderPolicyBoards(state, theme) {
       <div class="deck-box">
         <div>
           <div class="tiny muted" style="font-weight:700;text-transform:uppercase;">Election Tracker</div>
-          <div class="tracker-dots" style="margin-top:0.3rem;">${dots}</div>
+          <div class="tracker-rail">${dots}</div>
         </div>
         ${state.board.electionTracker === 2 ? '<span class="badge badge-b">Chaos nabij</span>' : ''}
       </div>
@@ -166,7 +174,123 @@ function renderPolicyBoards(state, theme) {
   `;
 }
 
-function renderStageCard(state, theme) {
+function renderTableRing(state, theme) {
+  const players = state.players || [];
+  const count = players.length;
+  const presId = state.government.presidentId;
+  const chancId = state.government.chancellorId;
+  const votesLabel = theme?.votes || { JA: 'JA!', NEIN: 'NEIN!' };
+
+  let centerTitle = `Kamer ${state.roomCode}`;
+  let centerSub = `${count} speler${count === 1 ? '' : 's'} · ↻ Met de klok mee`;
+  let centerStampHtml = '';
+
+  if (state.phase === 'NIGHT_REVEAL') {
+    const readyCount = players.filter((p) => p.ready).length;
+    centerTitle = 'Nachtfase';
+    centerSub = `${readyCount} / ${count} klaar`;
+  } else if (state.phase === 'NOMINATION') {
+    centerTitle = `Ronde ${state.roundNumber}`;
+    centerSub = 'Nominatie';
+  } else if (state.phase === 'VOTING') {
+    const alive = players.filter((p) => p.alive);
+    const castCount = alive.filter((p) => p.hasVoted).length;
+    centerTitle = `Ronde ${state.roundNumber} · Stemming`;
+    centerSub = `${castCount} / ${alive.length} gestemd`;
+  } else if (state.phase === 'VOTE_REVEAL') {
+    const passed = Boolean(state.voteReveal?.passed);
+    centerTitle = `Ronde ${state.roundNumber}`;
+    centerSub = `${state.voteReveal?.jaCount ?? 0} ${votesLabel.JA} / ${state.voteReveal?.neinCount ?? 0} ${votesLabel.NEIN}`;
+    centerStampHtml = `<span class="stamp ring-center-stamp stamp-slam ${passed ? 'stamp-pass' : 'stamp-reject'}">${passed ? 'Aangenomen' : 'Afgewezen'}</span>`;
+  } else if (state.phase === 'LEGISLATIVE_PRES' || state.phase === 'LEGISLATIVE_CHANC') {
+    centerTitle = `Ronde ${state.roundNumber}`;
+    centerSub = state.phase === 'LEGISLATIVE_PRES' ? 'Wetgeving (3 kaarten)' : 'Wetgeving (2 kaarten)';
+  } else if (state.phase === 'VETO_RESPONSE') {
+    centerTitle = `Ronde ${state.roundNumber}`;
+    centerStampHtml = '<span class="stamp ring-center-stamp stamp-gold stamp-slam">Veto?</span>';
+    centerSub = '';
+  } else if (state.phase.startsWith('EXEC_')) {
+    centerTitle = `Ronde ${state.roundNumber}`;
+    centerSub = 'Presidentiële macht';
+  }
+
+  const seatsHtml = players
+    .map((p, i) => {
+      const angle = -Math.PI / 2 + (2 * Math.PI * i) / Math.max(1, count);
+      const cos = Math.cos(angle).toFixed(4);
+      const sin = Math.sin(angle).toFixed(4);
+      const isPres = p.id === presId;
+      const isChanc = p.id === chancId;
+      const voteVal = state.phase === 'VOTE_REVEAL' ? state.voteReveal?.votes?.[p.id] : null;
+
+      const seatClasses = ['ring-seat'];
+      if (isPres) seatClasses.push('is-president');
+      if (isChanc) seatClasses.push('is-chancellor');
+      if (!p.alive) seatClasses.push('is-dead');
+      if (voteVal === 'JA') seatClasses.push('is-vote-ja');
+      if (voteVal === 'NEIN') seatClasses.push('is-vote-nein');
+
+      const badges = [];
+      if (isPres) badges.push(`<span class="ring-badge ring-badge-pres">${artTokenIcon('president')} Pres</span>`);
+      if (isChanc) badges.push(`<span class="ring-badge ring-badge-chanc">${artTokenIcon('chancellor')} Kans</span>`);
+      if (p.id === state.government.lastElectedPresidentId) badges.push('<span class="ring-badge ring-badge-exp">Ex-P</span>');
+      if (p.id === state.government.lastElectedChancellorId) badges.push('<span class="ring-badge ring-badge-exp">Ex-K</span>');
+      if (p.wasInvestigated) badges.push('<span class="ring-badge ring-badge-inv">Onderz.</span>');
+      if (!p.alive) badges.push(`<span class="ring-badge ring-badge-dead">${artTokenIcon('dead')} Dood</span>`);
+
+      if (state.phase === 'NIGHT_REVEAL') {
+        badges.push(
+          p.ready
+            ? '<span class="ring-badge ring-badge-cast">Klaar ✓</span>'
+            : '<span class="ring-badge ring-badge-wait">Leest…</span>'
+        );
+      } else if (state.phase === 'VOTING' && p.alive) {
+        badges.push(
+          p.hasVoted
+            ? '<span class="ring-badge ring-badge-cast">Gestemd</span>'
+            : '<span class="ring-badge ring-badge-wait">Wacht…</span>'
+        );
+      } else if (voteVal) {
+        badges.push(
+          `<span class="ring-badge ${voteVal === 'JA' ? 'ring-badge-ja' : 'ring-badge-nein'}">${escapeHtml(voteVal === 'JA' ? votesLabel.JA : votesLabel.NEIN)}</span>`
+        );
+      }
+
+      return `
+        <div class="${seatClasses.join(' ')}" style="--cos:${cos};--sin:${sin};">
+          <div class="ring-seat-top">
+            <span class="ring-seat-num">${i + 1}</span>
+            <span class="conn-dot ${p.connected ? 'conn-online' : 'conn-offline'}" title="${p.connected ? 'Online' : 'Offline'}"></span>
+          </div>
+          <div class="ring-seat-name" title="${escapeHtml(p.name)}">${escapeHtml(p.name)}</div>
+          ${badges.length ? `<div class="ring-seat-badges">${badges.join('')}</div>` : ''}
+        </div>
+      `;
+    })
+    .join('');
+
+  return `
+    <section class="ring-card" aria-label="Tafelvolgorde in kring">
+      ${
+        count === 0
+          ? '<p class="small center" style="color:var(--noir-sand);margin:1rem 0;">Nog geen spelers aan tafel.</p>'
+          : `
+        <div class="ring-arena">
+          <div class="ring-felt-oval">
+            ${artEmblemMain('ring-center-emblem')}
+            <div class="ring-center-title">${escapeHtml(centerTitle)}</div>
+            ${centerStampHtml}
+            ${centerSub ? `<div class="ring-center-sub">${escapeHtml(centerSub)}</div>` : ''}
+          </div>
+          ${seatsHtml}
+        </div>
+      `
+      }
+    </section>
+  `;
+}
+
+function renderStageCard(state, theme, boardLayout) {
   const phase = state.phase;
   const presName = getPlayerName(state, state.government.presidentId);
   const chancName = getPlayerName(state, state.government.chancellorId);
@@ -179,9 +303,13 @@ function renderStageCard(state, theme) {
     const count = state.players.length;
     return `
       <section class="card card-gold stack center">
+        ${boardLayout === 'list' ? artEmblemMain('qr-emblem-mini') : artWaxSeal('gold', 'art-wax-seal')}
         <div class="deco-divider">Scan om mee te doen</div>
         <div class="room-code-big" style="align-self:center;">${escapeHtml(state.roomCode)}</div>
-        <img class="qr-img" style="width:240px;height:240px;align-self:center;" src="/api/rooms/${encodeURIComponent(state.roomCode)}/qr.svg" alt="QR-code om deel te nemen" />
+        <div class="qr-plate" style="align-self:center;">
+          <img class="qr-img" style="width:210px;height:210px;" src="/api/rooms/${encodeURIComponent(state.roomCode)}/qr.svg" alt="QR-code om deel te nemen" />
+          <span class="qr-caption">Open op telefoon</span>
+        </div>
         <p class="small muted" style="margin:0;">
           <strong>${count} speler${count === 1 ? '' : 's'}</strong> in de lobby
           ${rec ? ` · ${rec.liberalCount} ${escapeHtml(teamPlural(theme, 'TEAM_A'))} · ${rec.fascistCount} ${escapeHtml(teamPlural(theme, 'TEAM_B'))} · 1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}` : ''}
@@ -195,13 +323,21 @@ function renderStageCard(state, theme) {
     return `
       <section class="card card-gold stack center">
         <div class="deco-divider">Geheime nachtfase</div>
-        <h2>Iedereen bekijkt nu de eigen rol</h2>
+        ${artWaxSeal('wax', 'art-wax-seal')}
+        <h2 style="margin:0;">Iedereen opent nu het eigen dossier</h2>
         <p class="small muted" style="margin:0;">Klaar: <strong>${ready} / ${state.players.length}</strong> spelers</p>
-        <div class="ballot-grid">
-          ${state.players
-            .map((p) => `<div class="ballot-tile ${p.ready ? 'is-cast' : 'is-waiting'}"><strong>${escapeHtml(p.name)}</strong><span class="badge ${p.ready ? 'badge-gold' : 'badge-muted'}">${p.ready ? 'Klaar ✓' : 'Leest…'}</span></div>`)
-            .join('')}
-        </div>
+        ${
+          boardLayout === 'list'
+            ? `<div class="ballot-grid">
+                ${state.players
+                  .map(
+                    (p) =>
+                      `<div class="ballot-tile ${p.ready ? 'is-cast' : 'is-waiting'}"><strong>${escapeHtml(p.name)}</strong><span class="badge ${p.ready ? 'badge-gold' : 'badge-muted'}">${p.ready ? 'Klaar ✓' : 'Leest…'}</span></div>`
+                  )
+                  .join('')}
+              </div>`
+            : ''
+        }
       </section>
     `;
   }
@@ -210,9 +346,9 @@ function renderStageCard(state, theme) {
     return `
       <section class="card stack center">
         <div class="deco-divider">Ronde ${state.roundNumber} · Nominatie</div>
-        <h2>${escapeHtml(presName)} is ${escapeHtml(posPres)}</h2>
+        <h2 style="margin:0;">${escapeHtml(presName)} is ${escapeHtml(posPres)}</h2>
         <p class="small muted" style="margin:0;">Wachten op de nominatie van een ${escapeHtml(posChanc)}kandidaat op de telefoon van ${escapeHtml(presName)}.</p>
-        ${state.government.isSpecialElection ? '<div class="rule-banner info">Speciale verkiezing actief.</div>' : ''}
+        ${state.government.isSpecialElection ? '<div class="rule-banner info" style="text-align:left;">Speciale verkiezing actief.</div>' : ''}
       </section>
     `;
   }
@@ -221,15 +357,32 @@ function renderStageCard(state, theme) {
     const alive = state.players.filter((p) => p.alive);
     const castCount = alive.filter((p) => p.hasVoted).length;
     return `
-      <section class="card stack">
+      <section class="card card-gold stack">
         <div class="deco-divider">Ronde ${state.roundNumber} · Stemming</div>
-        <h2 class="center">${escapeHtml(presName)} + ${escapeHtml(chancName)}</h2>
-        <p class="small muted center" style="margin:0;">${escapeHtml(posPres)} &amp; ${escapeHtml(posChanc)} · Uitgebracht: <strong>${castCount} / ${alive.length}</strong></p>
-        <div class="ballot-grid">
-          ${alive
-            .map((p) => `<div class="ballot-tile ${p.hasVoted ? 'is-cast' : 'is-waiting'}"><strong>${escapeHtml(p.name)}</strong><span class="badge ${p.hasVoted ? 'badge-gold' : 'badge-muted'}">${p.hasVoted ? 'Gestemd' : 'Wacht…'}</span></div>`)
-            .join('')}
+        <div class="gov-ticket">
+          <div class="gov-seat">
+            <span class="gov-seat-role">${artTokenIcon('president')} ${escapeHtml(posPres)}</span>
+            <span class="gov-seat-name">${escapeHtml(presName)}</span>
+          </div>
+          <div class="gov-joiner">+</div>
+          <div class="gov-seat">
+            <span class="gov-seat-role">${artTokenIcon('chancellor')} ${escapeHtml(posChanc)}</span>
+            <span class="gov-seat-name">${escapeHtml(chancName)}</span>
+          </div>
         </div>
+        <p class="small muted center" style="margin:0;">Uitgebracht: <strong>${castCount} / ${alive.length}</strong> stembiljetten</p>
+        ${
+          boardLayout === 'list'
+            ? `<div class="ballot-grid">
+                ${alive
+                  .map(
+                    (p) =>
+                      `<div class="ballot-tile ${p.hasVoted ? 'is-cast' : 'is-waiting'}"><strong>${escapeHtml(p.name)}</strong><span class="badge ${p.hasVoted ? 'badge-gold' : 'badge-muted'}">${p.hasVoted ? 'Gestemd' : 'Wacht…'}</span></div>`
+                  )
+                  .join('')}
+              </div>`
+            : ''
+        }
       </section>
     `;
   }
@@ -253,7 +406,7 @@ function renderStageCard(state, theme) {
           <span class="stamp stamp-xl stamp-slam ${passed ? 'stamp-pass' : 'stamp-reject'}">${passed ? 'Aangenomen' : 'Afgewezen'}</span>
         </div>
         <p class="small" style="margin:0;"><strong>${res?.jaCount ?? 0} ${escapeHtml(votesLabel.JA)}</strong> · <strong>${res?.neinCount ?? 0} ${escapeHtml(votesLabel.NEIN)}</strong></p>
-        <div class="ballot-grid">${tiles}</div>
+        ${boardLayout === 'list' ? `<div class="ballot-grid">${tiles}</div>` : ''}
       </section>
     `;
   }
@@ -261,16 +414,16 @@ function renderStageCard(state, theme) {
   if (phase === 'LEGISLATIVE_PRES' || phase === 'LEGISLATIVE_CHANC') {
     const isPresTurn = phase === 'LEGISLATIVE_PRES';
     return `
-      <section class="card stack center">
+      <section class="card card-gold stack center">
         <div class="deco-divider">Wetgeving</div>
-        <h2>${isPresTurn ? `${escapeHtml(presName)} kiest 1 van 3` : `${escapeHtml(chancName)} kiest 1 van 2`}</h2>
+        <h2 style="margin:0;">${isPresTurn ? `${escapeHtml(presName)} kiest 1 van 3` : `${escapeHtml(chancName)} kiest 1 van 2`}</h2>
         <div class="policy-flow-row">
           ${Array(isPresTurn ? 3 : 2).fill('<span class="card-back-mini"></span>').join('')}
         </div>
         <p class="small muted" style="margin:0;">
-          ${isPresTurn ? `De ${escapeHtml(posPres)} legt 1 kaart geheim af en stuurt er 2 naar ${escapeHtml(chancName)}.` : `De ${escapeHtml(posChanc)} kiest welke wet er op het bord komt.`}
+          ${isPresTurn ? `De ${escapeHtml(posPres)} legt 1 decreet geheim af en stuurt er 2 naar ${escapeHtml(chancName)}.` : `De ${escapeHtml(posChanc)} kiest welke wet er op het bord komt.`}
         </p>
-        ${state.government.verifiedNotLeader ? `<div class="rule-banner info">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}</div>` : ''}
+        ${state.government.verifiedNotLeader ? `<div class="rule-banner info" style="text-align:left;">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}</div>` : ''}
       </section>
     `;
   }
@@ -280,7 +433,7 @@ function renderStageCard(state, theme) {
       <section class="card card-warn stack center">
         <div class="deco-divider">Vetorecht</div>
         <div><span class="stamp stamp-gold stamp-slam">Veto aangevraagd</span></div>
-        <p class="small" style="margin:0;">${escapeHtml(chancName)} vraagt een veto aan. ${escapeHtml(presName)} beslist nu of beide kaarten weg mogen.</p>
+        <p class="small" style="margin:0;">${escapeHtml(chancName)} vraagt een veto aan. ${escapeHtml(presName)} beslist nu of beide decreten weg mogen.</p>
       </section>
     `;
   }
@@ -291,12 +444,20 @@ function renderStageCard(state, theme) {
       phase === 'EXEC_INVESTIGATE_RESULT'
         ? getPlayerName(state, state.private?.investigation?.targetId)
         : '';
+    const hasTarget = targetName && targetName !== 'Onbekend';
     return `
       <section class="card card-team-b stack center">
         <div class="deco-divider">Presidentiële macht</div>
-        <div class="row" style="justify-content:center;">${powerIconSvg('INVESTIGATE')}<h2 style="margin:0;">${escapeHtml(info.title || 'Onderzoek loyaliteit')}</h2></div>
+        <div class="power-header" style="justify-content:center;">
+          <div class="power-medallion">${artPowerIcon('INVESTIGATE', 'power-svg')}</div>
+          <h2 style="margin:0;">${escapeHtml(info.title || 'Onderzoek loyaliteit')}</h2>
+        </div>
         <p class="small" style="margin:0;">
-          ${phase === 'EXEC_INVESTIGATE_RESULT' ? `${escapeHtml(presName)} bekijkt nu privé de partijkaart van <strong>${escapeHtml(targetName)}</strong>.` : `${escapeHtml(presName)} kiest een speler om privé te onderzoeken.`}
+          ${
+            phase === 'EXEC_INVESTIGATE_RESULT'
+              ? `${escapeHtml(presName)} bekijkt privé de partijkaart van <strong>${hasTarget ? escapeHtml(targetName) : 'een speler'}</strong>.`
+              : `${escapeHtml(presName)} kiest een speler om privé te onderzoeken.`
+          }
         </p>
         <div class="rule-banner" style="text-align:left;">${escapeHtml(info.ruleText || '')}</div>
       </section>
@@ -308,7 +469,10 @@ function renderStageCard(state, theme) {
     return `
       <section class="card card-team-b stack center">
         <div class="deco-divider">Presidentiële macht</div>
-        <div class="row" style="justify-content:center;">${powerIconSvg('PEEK')}<h2 style="margin:0;">${escapeHtml(info.title || 'Beleid spieken')}</h2></div>
+        <div class="power-header" style="justify-content:center;">
+          <div class="power-medallion">${artPowerIcon('PEEK', 'power-svg')}</div>
+          <h2 style="margin:0;">${escapeHtml(info.title || 'Beleid spieken')}</h2>
+        </div>
         <p class="small" style="margin:0;">${escapeHtml(presName)} bekijkt nu in stilte de bovenste 3 kaarten van de trekstapel.</p>
         <div class="rule-banner" style="text-align:left;">${escapeHtml(info.ruleText || '')}</div>
       </section>
@@ -320,7 +484,10 @@ function renderStageCard(state, theme) {
     return `
       <section class="card card-team-b stack center">
         <div class="deco-divider">Presidentiële macht</div>
-        <div class="row" style="justify-content:center;">${powerIconSvg('SPECIAL_ELECTION')}<h2 style="margin:0;">${escapeHtml(info.title || 'Speciale verkiezing')}</h2></div>
+        <div class="power-header" style="justify-content:center;">
+          <div class="power-medallion">${artPowerIcon('SPECIAL_ELECTION', 'power-svg')}</div>
+          <h2 style="margin:0;">${escapeHtml(info.title || 'Speciale verkiezing')}</h2>
+        </div>
         <p class="small" style="margin:0;">${escapeHtml(presName)} wijst een andere levende speler aan als volgende ${escapeHtml(posPres)}.</p>
         <div class="rule-banner" style="text-align:left;">${escapeHtml(info.ruleText || '')}</div>
       </section>
@@ -332,7 +499,10 @@ function renderStageCard(state, theme) {
     return `
       <section class="card card-danger stack center">
         <div class="deco-divider">Presidentiële macht</div>
-        <div class="row" style="justify-content:center;color:var(--c-danger);">${powerIconSvg('EXECUTION')}<h2 style="margin:0;">${escapeHtml(info.title || 'Executie')}</h2></div>
+        <div class="power-header" style="justify-content:center;">
+          <div class="power-medallion">${artPowerIcon('EXECUTION', 'power-svg')}</div>
+          <h2 style="margin:0;">${escapeHtml(info.title || 'Executie')}</h2>
+        </div>
         <p class="small" style="margin:0;">${escapeHtml(presName)} kiest een speler om te executeren.</p>
         <div class="rule-banner danger" style="text-align:left;">${escapeHtml(info.ruleText || '')}</div>
       </section>
@@ -365,18 +535,22 @@ function renderRuleStrip(state, theme) {
   return out.join('');
 }
 
-export function renderBoardView({ state, theme, ui, connStatus }) {
+function renderRosterListCard(state, theme) {
   const presId = state.government.presidentId;
   const chancId = state.government.chancellorId;
   const roster = state.players
     .map((p, i) => {
       const badges = [];
-      if (p.id === presId) badges.push(`<span class="badge badge-gold">${escapeHtml(theme?.positions?.president || 'Pres')}</span>`);
-      if (p.id === chancId) badges.push(`<span class="badge badge-ink">${escapeHtml(theme?.positions?.chancellor || 'Kans')}</span>`);
+      if (p.id === presId) {
+        badges.push(`<span class="badge badge-gold">${artTokenIcon('president')} ${escapeHtml(theme?.positions?.president || 'Pres')}</span>`);
+      }
+      if (p.id === chancId) {
+        badges.push(`<span class="badge badge-ink">${artTokenIcon('chancellor')} ${escapeHtml(theme?.positions?.chancellor || 'Kans')}</span>`);
+      }
       if (p.id === state.government.lastElectedPresidentId) badges.push('<span class="badge badge-muted">Ex-P</span>');
       if (p.id === state.government.lastElectedChancellorId) badges.push('<span class="badge badge-muted">Ex-K</span>');
       if (p.wasInvestigated) badges.push('<span class="badge badge-b">Onderzocht</span>');
-      if (!p.alive) badges.push('<span class="badge badge-muted">Dood</span>');
+      if (!p.alive) badges.push(`<span class="badge badge-muted">${artTokenIcon('dead')} Dood</span>`);
       return `
         <li class="player-item ${p.alive ? '' : 'is-dead'}">
           <div class="row" style="flex-wrap:wrap;min-width:0;">
@@ -390,6 +564,15 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
     })
     .join('');
 
+  return `
+    <section class="card stack">
+      <h3 style="margin:0;">Aan tafel (${state.players.length})</h3>
+      <ul class="player-list">${roster}</ul>
+    </section>
+  `;
+}
+
+function renderRecentLogCard(state, theme) {
   const recentLog = [...state.history]
     .reverse()
     .slice(0, 6)
@@ -399,7 +582,7 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
         : h.vetoApproved
           ? '<span class="badge badge-gold">Veto</span>'
           : h.enactedPolicy
-            ? `<span class="badge ${h.enactedPolicy === 'TEAM_A' ? 'badge-a' : 'badge-b'}">${escapeHtml(policyShort(theme, h.enactedPolicy))}</span>`
+            ? `<span class="badge ${h.enactedPolicy === 'TEAM_A' ? 'badge-a' : 'badge-b'}">${escapeHtml(policyLabel(theme, h.enactedPolicy))}</span>`
             : h.passed
               ? '<span class="badge badge-ink">Aangenomen</span>'
               : '<span class="badge badge-muted">Afgewezen</span>';
@@ -415,19 +598,43 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
     })
     .join('');
 
+  return `
+    <section class="card stack">
+      <h3 style="margin:0;">Laatste stemmingen</h3>
+      <div class="log-list">${recentLog || '<p class="tiny muted" style="margin:0;">Nog geen stemmingen voltooid.</p>'}</div>
+    </section>
+  `;
+}
+
+export function renderBoardView({ state, theme, ui, connStatus }) {
+  const boardLayout = ui.boardLayout === 'list' ? 'list' : 'ring';
   const connLabel =
     connStatus === 'online' ? 'Live' : connStatus === 'reconnecting' ? 'Herverbinden…' : 'Offline';
 
   return `
     <div class="board-shell">
       <header class="board-topbar">
-        <div class="row" style="gap:0.75rem;">
+        <div class="row row-wrap" style="gap:0.65rem;">
           <span class="conn-dot conn-${connStatus}"></span>
           <h1 class="board-title">Secret Hitler</h1>
           <span class="badge badge-gold mono">${escapeHtml(state.roomCode)}</span>
-          <span class="tiny" style="opacity:0.8;">${connLabel}${state.roundNumber > 0 ? ` · Ronde ${state.roundNumber}` : ''}</span>
+          <span class="tiny" style="opacity:0.82;">${connLabel}${state.roundNumber > 0 ? ` · Ronde ${state.roundNumber}` : ''}</span>
         </div>
         <div class="board-controls">
+          <div class="layout-switch" role="group" aria-label="Spelersweergave">
+            <button
+              type="button"
+              class="layout-switch-btn ${boardLayout === 'ring' ? 'is-active' : ''}"
+              data-action="set-board-layout"
+              data-layout="ring"
+            >Kring</button>
+            <button
+              type="button"
+              class="layout-switch-btn ${boardLayout === 'list' ? 'is-active' : ''}"
+              data-action="set-board-layout"
+              data-layout="list"
+            >Lijst</button>
+          </div>
           <button type="button" class="btn btn-small btn-ghost" data-action="toggle-board-sound">
             ${ui.boardSound ? 'Geluid: Aan' : 'Geluid: Uit'}
           </button>
@@ -443,31 +650,31 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
       ${
         state.phase === 'GAME_OVER'
           ? renderRecapSection({ state, theme, isHost: false, showRematch: false })
-          : `
-        <div class="board-layout">
-          <div class="board-main-col">
-            ${renderRuleStrip(state, theme)}
-            ${renderStageCard(state, theme)}
-            ${state.phase !== 'LOBBY' ? renderPolicyBoards(state, theme) : ''}
+          : boardLayout === 'ring'
+            ? `
+          ${renderRuleStrip(state, theme)}
+          <div class="board-ring-grid">
+            ${renderTableRing(state, theme)}
+            <div class="stack" style="gap:0.95rem;">
+              ${renderStageCard(state, theme, 'ring')}
+              ${state.phase !== 'LOBBY' ? renderRecentLogCard(state, theme) : ''}
+            </div>
           </div>
-          <aside class="board-side-col">
-            <section class="card stack">
-              <h3>Aan tafel (${state.players.length})</h3>
-              <ul class="player-list">${roster}</ul>
-            </section>
-            ${
-              state.phase !== 'LOBBY'
-                ? `
-              <section class="card stack">
-                <h3>Laatste stemmingen</h3>
-                <div class="log-list">${recentLog || '<p class="tiny muted" style="margin:0;">Nog geen stemmingen voltooid.</p>'}</div>
-              </section>
-            `
-                : ''
-            }
-          </aside>
-        </div>
-      `
+          ${state.phase !== 'LOBBY' ? `<div class="stack" style="gap:0.95rem;">${renderPolicyBoards(state, theme)}</div>` : ''}
+        `
+            : `
+          <div class="board-layout">
+            <div class="board-main-col">
+              ${renderRuleStrip(state, theme)}
+              ${renderStageCard(state, theme, 'list')}
+              ${state.phase !== 'LOBBY' ? renderPolicyBoards(state, theme) : ''}
+            </div>
+            <aside class="board-side-col">
+              ${renderRosterListCard(state, theme)}
+              ${state.phase !== 'LOBBY' ? renderRecentLogCard(state, theme) : ''}
+            </aside>
+          </div>
+        `
       }
 
       <footer class="license-footer">${escapeHtml(theme?.licenseCredit || '')}</footer>

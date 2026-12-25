@@ -48,6 +48,13 @@ const ctx = {
     activeHoldId: null,
     reconnectCodes: {},
     boardSound: false,
+    boardLayout: (() => {
+      try {
+        return localStorage.getItem('sh_board_layout_v1') === 'list' ? 'list' : 'ring';
+      } catch {
+        return 'ring';
+      }
+    })(),
   },
   prevPhaseKey: '',
   prevBoardSnapshot: null,
@@ -642,6 +649,18 @@ appRoot.addEventListener('click', async (e) => {
     } catch {
       showToast('Schermvullend wordt niet ondersteund door deze browser.', 'error');
     }
+    return;
+  }
+
+  if (action === 'set-board-layout') {
+    const nextLayout = btn.dataset.layout === 'list' ? 'list' : 'ring';
+    ctx.ui.boardLayout = nextLayout;
+    try {
+      localStorage.setItem('sh_board_layout_v1', nextLayout);
+    } catch {
+      // Opslag geblokkeerd: schakelaar werkt wel tijdens deze sessie.
+    }
+    render();
     return;
   }
 
