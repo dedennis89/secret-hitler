@@ -135,8 +135,8 @@ test('Chaos bij 3 afgewezen verkiezingen negeert macht en reset term limits + sc
   state.enacted.TEAM_B = 3; // 4e F zou normaal EXECUTIE triggeren!
   state.lastElectedPresidentId = 'p0';
   state.lastElectedChancellorId = 'p1';
-  state.drawPile = ['TEAM_B', 'TEAM_A']; // slechts 2 over -> moet reshufflen
-  state.discardPile = ['TEAM_A', 'TEAM_B'];
+  state.drawPile = ['TEAM_B', 'TEAM_B']; // slechts 2 over -> moet reshufflen
+  state.discardPile = ['TEAM_B', 'TEAM_B']; // na reshuffle gegarandeerd TEAM_B bovenaan
 
   for (let i = 0; i < 3; i += 1) {
     const pres = state.players[state.presidentIndex];
@@ -201,7 +201,7 @@ test('Veto geweigerd verplicht tot spelen; veto goedgekeurd naar Chaos werkt', (
   state2.enacted.TEAM_B = 5;
   state2.vetoUnlocked = true;
   state2.electionTracker = 2;
-  state2.drawPile = ['TEAM_B', 'TEAM_B', 'TEAM_B', 'TEAM_A', 'TEAM_A'];
+  state2.drawPile = ['TEAM_B', 'TEAM_B', 'TEAM_B', 'TEAM_A', 'TEAM_A', 'TEAM_A'];
 
   nominateChancellor(state2, 'p0', 'p1');
   voteAll(state2, {});
