@@ -1,0 +1,14 @@
+{
+  "name": "secret-hitler-web",
+  "version": "0.1.0",
+  "description": "Webversie van Secret Hitler voor telefoons met optionele tafelweergave (CC BY-NC-SA 4.0).",
+  "type": "module",
+  "private": true,
+  "engines": {
+    "node": ">=20.0.0"
+  },
+  "scripts": {
+    "test": "node --test tests/*.test.js"
+  },
+  "license": "CC-BY-NC-SA-4.0"
+}
