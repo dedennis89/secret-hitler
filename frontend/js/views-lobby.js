@@ -1,3 +1,4 @@
+import { artEmblemMain, artTokenIcon } from './art.js';
 import { escapeHtml, teamPlural } from './helpers.js';
 
 export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
@@ -13,13 +14,14 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
   return `
     <main class="screen">
       <header class="brand-header">
-        <div class="row-between tiny muted">
+        <div class="row-between tiny">
           <span class="row">
             <span class="conn-dot conn-${connStatus}"></span>
             <span>${connLabel}</span>
           </span>
-          <span>Telefoon- &amp; tafeleditie</span>
+          <span style="letter-spacing:0.08em;text-transform:uppercase;">Telefoon &amp; Tafel</span>
         </div>
+        ${artEmblemMain('hero-emblem')}
         <h1 class="brand-title">Secret Hitler</h1>
         <p class="brand-tagline">${escapeHtml(theme?.tagline || '')}</p>
       </header>
@@ -33,26 +35,23 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
       ${
         prefillRoom
           ? `
-        <section class="card card-gold">
-          <h2>Deelnemen aan kamer ${prefillRoom}</h2>
-          <p class="small muted">Je opende een uitnodigingslink. Vul je naam in om direct mee te doen.</p>
+        <section class="card card-gold stack">
+          <span class="dossier-tag">Uitnodiging · Kamer ${prefillRoom}</span>
+          <h2>Deelnemen aan tafel</h2>
+          <p class="small muted" style="margin:0;">Je opende een uitnodigingslink. Vul je naam in om direct aan te schuiven.</p>
           <form id="form-join" class="stack">
             <input type="hidden" name="roomCode" value="${prefillRoom}" />
             <label class="field">
               Jouw naam
               <input type="text" name="playerName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
             </label>
-            <button type="submit" class="btn btn-primary btn-full">Deelnemen</button>
+            <button type="submit" class="btn btn-primary btn-full">Aanschuiven</button>
           </form>
         </section>
       `
-          : ''
-      }
-
-      ${
-        !prefillRoom
-          ? `
-        <section class="card">
+          : `
+        <section class="card card-gold stack">
+          <span class="dossier-tag">Toegang</span>
           <h2>Deelnemen met kamercode</h2>
           <form id="form-join" class="stack">
             <label class="field">
@@ -67,13 +66,12 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
           </form>
         </section>
       `
-          : ''
       }
 
       <section class="card">
         <details class="collapsible" ${prefillRoom ? '' : 'open'}>
-          <summary>Nieuwe kamer aanmaken (Host)</summary>
-          <form id="form-create" class="stack" style="margin-top:0.65rem;">
+          <summary>Nieuwe kamer openen (Host)</summary>
+          <form id="form-create" class="stack" style="margin-top:0.75rem;">
             <label class="field">
               Jouw naam (Host)
               <input type="text" name="hostName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
@@ -88,17 +86,17 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
             `
                 : ''
             }
-            <button type="submit" class="btn btn-team-a btn-full">Kamer aanmaken</button>
+            <button type="submit" class="btn btn-team-a btn-full">Open nieuwe kamer</button>
           </form>
         </details>
       </section>
 
       <section class="card">
         <details class="collapsible">
-          <summary>Opnieuw koppelen / Tafelweergave</summary>
-          <div class="stack" style="margin-top:0.65rem;">
+          <summary>Herkoppelen / Tafelweergave</summary>
+          <div class="stack" style="margin-top:0.75rem;">
             <form id="form-redeem" class="stack">
-              <p class="small muted">Nieuwe telefoon halverwege het spel? Vraag de host om een eenmalige 6-tekens herkoppel-code.</p>
+              <p class="small muted" style="margin:0;">Nieuwe telefoon halverwege het spel? Vraag de host om een eenmalige 6-tekens herkoppel-code.</p>
               <label class="field">
                 Kamercode
                 <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
@@ -109,9 +107,9 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
               </label>
               <button type="submit" class="btn btn-ghost btn-full">Herkoppel mijn plek</button>
             </form>
-            <hr style="border:0;border-top:1px solid var(--c-paper-dark);width:100%;" />
+            <div class="deco-divider">Of</div>
             <form id="form-board" class="stack">
-              <p class="small muted">Alleen het overzicht op een tablet of laptop midden op tafel:</p>
+              <p class="small muted" style="margin:0;">Centraal bord voor tablet, laptop of tv midden op tafel:</p>
               <label class="field">
                 Kamercode
                 <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
@@ -144,6 +142,14 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
     leaderKnowsAllies: Boolean(eff?.leaderKnowsAllies ?? rec?.leaderKnowsAllies),
   };
 
+  const libN = eff?.liberalCount ?? 0;
+  const fasN = eff?.fascistCount ?? 0;
+  const leaderN = 1;
+  const totalRoleN = Math.max(1, libN + fasN + leaderN);
+  const libPct = (libN / totalRoleN) * 100;
+  const fasPct = (fasN / totalRoleN) * 100;
+  const leaderPct = (leaderN / totalRoleN) * 100;
+
   const knowRuleText = rec?.leaderKnowsAllies
     ? theme?.contextualRules?.hitlerKnows || ''
     : theme?.contextualRules?.hitlerBlind || '';
@@ -158,10 +164,11 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
       return `
         <li class="player-item" ${isHost ? `draggable="true" data-player-id="${escapeHtml(p.id)}"` : ''}>
           <div class="row" style="min-width:0;">
+            ${isHost ? '<span class="drag-grip" aria-hidden="true">⋮⋮</span>' : ''}
             <span class="seat-num">${idx + 1}</span>
             <span class="conn-dot ${dotClass}" title="${p.connected ? 'Online' : 'Offline'}"></span>
             <strong style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">${escapeHtml(p.name)}</strong>
-            ${p.isHost ? '<span class="badge badge-gold">Host</span>' : ''}
+            ${p.isHost ? `<span class="badge badge-gold">${artTokenIcon('president')} Host</span>` : ''}
             ${p.id === me?.id ? '<span class="badge badge-ink">Jij</span>' : ''}
           </div>
           ${
@@ -194,7 +201,7 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
   return `
     <main class="screen">
       <div class="row-between">
-        <span class="row tiny muted">
+        <span class="row tiny">
           <span class="conn-dot conn-${connStatus}"></span>
           <span>${connLabel}</span>
         </span>
@@ -202,31 +209,35 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
       </div>
 
       <section class="card card-gold qr-wrap">
-        <div class="tiny muted" style="font-weight:700;text-transform:uppercase;">Kamercode</div>
+        ${artEmblemMain('qr-emblem-mini')}
+        <div class="deco-divider" style="width:100%;">Zitting geopend</div>
         <div class="room-code-big">${escapeHtml(state.roomCode)}</div>
-        <img class="qr-img" src="/api/rooms/${encodeURIComponent(state.roomCode)}/qr.svg" alt="QR-code om deel te nemen" />
-        <div class="row row-wrap" style="justify-content:center;">
+        <div class="qr-plate">
+          <img class="qr-img" src="/api/rooms/${encodeURIComponent(state.roomCode)}/qr.svg" alt="QR-code om deel te nemen" />
+          <span class="qr-caption">Scan met camera</span>
+        </div>
+        <div class="row row-wrap" style="justify-content:center;margin-top:0.2rem;">
           <button type="button" class="btn btn-small btn-ghost" data-action="copy-url" data-url="${escapeHtml(joinUrl)}">Kopieer link</button>
           <a class="btn btn-small btn-ghost" href="${escapeHtml(boardUrl)}" target="_blank" rel="noopener">Open tafelweergave</a>
         </div>
       </section>
 
-      <section class="card">
-        <div class="row-between" style="margin-bottom:0.5rem;">
-          <h2>Spelers (${count})</h2>
-          ${isHost ? '<span class="tiny muted">Zitvolgorde = met de klok mee</span>' : ''}
+      <section class="card stack">
+        <div class="row-between">
+          <h2 style="margin:0;">Spelers (${count})</h2>
+          ${isHost ? '<span class="tiny muted">Met de klok mee</span>' : ''}
         </div>
         <ul class="player-list" id="lobby-player-list">${playerRows}</ul>
         ${
           isHost
-            ? '<p class="tiny muted" style="margin:0.5rem 0 0;">Zet spelers met ▲/▼ (of slepen op laptop) in dezelfde volgorde als rond de tafel.</p>'
-            : '<p class="tiny muted" style="margin:0.5rem 0 0;">Wachten tot de host het spel start…</p>'
+            ? '<p class="tiny muted" style="margin:0;">Zet iedereen met ▲/▼ (of slepen op laptop) in dezelfde volgorde als rond de tafel.</p>'
+            : '<p class="tiny muted" style="margin:0;">Wachten tot de host het spel start…</p>'
         }
       </section>
 
       <section class="card ${lobby?.hasOverride ? 'card-warn' : ''}">
-        <div class="row-between">
-          <h3>Opstelling &amp; advies</h3>
+        <div class="row-between" style="margin-bottom:0.25rem;">
+          <h3 style="margin:0;">Opstelling &amp; advies</h3>
           ${
             lobby?.hasOverride
               ? '<span class="badge badge-gold">Aangepast</span>'
@@ -235,31 +246,37 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
                 : '<span class="badge badge-b">Buiten 5–10</span>'
           }
         </div>
-        <p class="small" style="margin-top:0.25rem;">
-          <strong>${count} spelers:</strong>
-          ${eff?.liberalCount ?? 0} ${escapeHtml(teamPlural(theme, 'TEAM_A'))} ·
-          ${eff?.fascistCount ?? 0} ${escapeHtml(teamPlural(theme, 'TEAM_B'))} ·
-          1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}
-          <br />
-          <span class="muted">
-            ${
-              eff?.leaderKnowsAllies
-                ? `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascist(en).`
-                : `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascisten niet.`
-            }
-            (bord: ${escapeHtml(eff?.boardType || '5-6')})
-          </span>
+
+        <div class="ratio-bar" aria-label="Teamverhouding">
+          <div class="ratio-seg-a" style="width:${libPct}%"></div>
+          <div class="ratio-seg-b" style="width:${fasPct}%"></div>
+          <div class="ratio-seg-leader" style="width:${leaderPct}%"></div>
+        </div>
+        <div class="ratio-legend">
+          <span><span class="ratio-dot" style="background:var(--noir-teal);"></span>${libN} ${escapeHtml(teamPlural(theme, 'TEAM_A'))}</span>
+          <span><span class="ratio-dot" style="background:var(--noir-crimson);"></span>${fasN} ${escapeHtml(teamPlural(theme, 'TEAM_B'))}</span>
+          <span><span class="ratio-dot" style="background:#1c140e;"></span>1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}</span>
+        </div>
+
+        <p class="small muted" style="margin-bottom:0.45rem;">
+          ${
+            eff?.leaderKnowsAllies
+              ? `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascist(en).`
+              : `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascisten niet.`
+          }
+          · Bord: <strong>${escapeHtml(eff?.boardType || '5-6')}</strong>
         </p>
+
         ${knowRuleText ? `<div class="rule-banner info">${escapeHtml(knowRuleText)}</div>` : ''}
         ${warnings.map((w) => `<div class="rule-banner danger" style="margin-top:0.45rem;">${escapeHtml(w)}</div>`).join('')}
 
         ${
           isHost
             ? `
-          <details id="admin-config-details" class="collapsible" style="margin-top:0.65rem;" ${ui.adminOpen ? 'open' : ''}>
+          <details id="admin-config-details" class="collapsible" style="margin-top:0.75rem;" ${ui.adminOpen ? 'open' : ''}>
             <summary>Geavanceerd / Admin (afwijken van regels)</summary>
             <form id="form-admin-config" class="stack" style="margin-top:0.65rem;">
-              <p class="tiny muted">Gebruik dit alleen als je bewust wilt afwijken (bijv. een extra Fascist). De som met 1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} moet gelijk zijn aan ${count}.</p>
+              <p class="tiny muted" style="margin:0;">Gebruik dit alleen als je bewust wilt afwijken (bijv. een extra Fascist). De som met 1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} moet gelijk zijn aan ${count}.</p>
               <div class="btn-grid-2">
                 <label class="field">
                   ${escapeHtml(teamPlural(theme, 'TEAM_A'))}
@@ -289,7 +306,7 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
         isHost
           ? `
         <button type="button" class="btn btn-primary btn-full" data-action="start-game" ${canStart ? '' : 'disabled'}>
-          ${count < 5 && !lobby?.hasOverride ? `Minimaal 5 spelers nodig (${count}/5)` : 'Start spel'}
+          ${count < 5 && !lobby?.hasOverride ? `Minimaal 5 spelers nodig (${count}/5)` : 'Start zitting'}
         </button>
       `
           : ''
