@@ -15,3 +15,17 @@ Volledige browser-versie van *Secret Hitler* voor 5–10 spelers op eigen telefo
 ## Tests draaien
 ```bash
 npm test
+```
+GitHub Actions draait deze tests automatisch via `.github/workflows/test.yml`.
+
+## Deployen met Docker / Portainer
+1. Maak in Portainer een stack aan gekoppeld aan deze repository (`docker-compose.yml`).
+2. Stel bij **Environment variables** optioneel in (zet nooit echte pincodes in deze publieke repo):
+   - `HOST_PORT`: externe poort (standaard `3080`, intern luistert de container op `3000`).
+   - `HOST_PIN`: pincode voor het aanmaken van nieuwe kamers (**sterk aanbevolen** bij internettoegang).
+   - `TRUST_PROXY`: `0` voor alleen lokaal netwerk, `1` achter Nginx Proxy Manager / Cloudflare.
+   - `MAX_ROOMS`: max. aantal gelijktijdige kamers (standaard `10`).
+3. Zet bij Nginx Proxy Manager **Websockets Support** aan voor de proxy host.
+
+## Licentie
+Gebaseerd op *Secret Hitler* (Goat, Wolf, & Cabbage LLC). Niet-commercieel voor privégebruik onder **CC BY-NC-SA 4.0** — zie `LICENSE`.
