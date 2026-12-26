@@ -513,6 +513,7 @@ input[type='checkbox'] {
 .room-code-big {
   font-family: var(--font-stamp);
   letter-spacing: 0.24em;
+  text-indent: 0.24em;
   background: var(--noir-espresso);
   color: var(--noir-brass-bright);
   border: 2px solid var(--noir-brass);
