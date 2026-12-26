@@ -105,7 +105,7 @@ function renderInteractiveBoardPreview(boardType, theme) {
       ${['5-6', '7-8', '9-10']
         .map(
           (b) =>
-            `<button type="button" class="btn btn-small ${boardType === b ? 'btn-primary' : 'btn-ghost'}" data-action="rules-set-board" data-board="${b}">${b} spelers</button>`
+            `<button type="button" class="btn btn-small ${boardType === b ? 'btn-primary' : 'btn-ghost'}" data-action="rules-set-board" data-board="${b}">${b} sp.</button>`
         )
         .join('')}
     </div>
@@ -200,14 +200,14 @@ function getGuideSteps(theme, boardType) {
           <div class="rules-flow-card">
             <span class="seat-num">1</span>
             <div>
-              <div class="row" style="gap:0.35rem;"><strong>Nominatie</strong> <span class="badge badge-gold">${artTokenIcon('president')} Pres</span> <span class="badge badge-ink">${artTokenIcon('chancellor')} Kans</span></div>
+              <div class="row" style="gap:0.35rem;flex-wrap:wrap;"><strong>Nominatie</strong> <span class="badge badge-gold">${artTokenIcon('president')} Pres</span> <span class="badge badge-ink">${artTokenIcon('chancellor')} Kans</span></div>
               <p class="tiny muted" style="margin:0.15rem 0 0;">De President kiest een Kanselier. De <strong>vorige verkozen regering</strong> mag niet direct opnieuw (bij 5 spelers mag de vorige President wél meteen weer als Kanselier).</p>
             </div>
           </div>
           <div class="rules-flow-card">
             <span class="seat-num">2</span>
             <div>
-              <div class="row" style="gap:0.35rem;"><strong>Openbare stemming</strong> <span class="vote-chip-ja">${escapeHtml(ja)}</span> <span class="vote-chip-nein">${escapeHtml(nein)}</span></div>
+              <div class="row" style="gap:0.35rem;flex-wrap:wrap;"><strong>Openbare stemming</strong> <span class="vote-chip-ja">${escapeHtml(ja)}</span> <span class="vote-chip-nein">${escapeHtml(nein)}</span></div>
               <p class="tiny muted" style="margin:0.15rem 0 0;">Iedere levende speler stemt tegelijk. <strong>Meer dan de helft</strong> moet ${escapeHtml(ja)} stemmen. Gelijkspel = afgewezen!</p>
             </div>
           </div>

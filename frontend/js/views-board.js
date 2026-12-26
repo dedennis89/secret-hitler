@@ -553,7 +553,7 @@ function renderRecentLogCard(state, theme) {
               : '<span class="badge badge-muted">Afgewezen</span>';
       return `
         <div class="log-item">
-          <div class="row-between">
+          <div class="row-between" style="flex-wrap:wrap;gap:0.3rem;align-items:center;">
             <strong>R${h.roundNumber}: ${escapeHtml(getPlayerName(state, h.presidentId))} + ${escapeHtml(getPlayerName(state, h.chancellorId))}</strong>
             ${outcome}
           </div>

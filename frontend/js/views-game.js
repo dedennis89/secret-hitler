@@ -825,8 +825,8 @@ function renderBoardAndLogTab({ state, theme, ui }) {
       const codeObj = ui.reconnectCodes?.[p.id];
       return `
         <li class="player-item ${p.alive ? '' : 'is-dead'}" style="flex-direction:column;align-items:stretch;gap:0.35rem;">
-          <div class="row-between">
-            <div class="row" style="min-width:0;flex-wrap:wrap;">
+          <div class="row-between" style="flex-wrap:wrap;gap:0.35rem;align-items:center;">
+            <div class="row" style="min-width:0;flex-wrap:wrap;flex:1;">
               <span class="seat-num">${idx + 1}</span>
               <span class="conn-dot ${p.connected ? 'conn-online' : 'conn-offline'}"></span>
               <strong>${escapeHtml(p.name)}</strong>
@@ -834,7 +834,7 @@ function renderBoardAndLogTab({ state, theme, ui }) {
             </div>
             ${
               isHost && !p.isHost
-                ? `<button type="button" class="btn btn-small btn-ghost" data-action="gen-reconnect" data-id="${escapeHtml(p.id)}">Herkoppel</button>`
+                ? `<button type="button" class="btn btn-small btn-ghost" style="flex-shrink:0;" data-action="gen-reconnect" data-id="${escapeHtml(p.id)}">Herkoppel</button>`
                 : ''
             }
           </div>
@@ -1021,7 +1021,7 @@ export function renderGameShell({ state, theme, ui, connStatus }) {
               <button type="button" class="btn btn-small btn-ghost box-icon-btn" data-action="open-cheatsheet" aria-label="Spiekbriefje spelregels" title="Spiekbriefje">?</button>
             </span>
           </div>
-          <div class="row-between status-strip" style="gap:0.45rem;">
+          <div class="row-between status-strip" style="gap:0.45rem;flex-wrap:wrap;">
             ${renderTopPips(state)}
             <span class="tiny" style="color:var(--noir-sand);white-space:nowrap;">R${state.roundNumber} · Stapel: ${state.board.drawPileCount}</span>
           </div>

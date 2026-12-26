@@ -198,6 +198,7 @@ input.room-input {
   text-transform: uppercase;
   font-weight: 700;
   letter-spacing: 0.16em;
+  text-indent: 0.16em;
   text-align: center;
 }
 
@@ -245,8 +246,9 @@ input.room-input {
 .btn-icon {
   min-height: 34px;
   min-width: 34px;
-  padding: 0.2rem 0.4rem;
-  font-size: 0.85rem;
+  padding: 0;
+  line-height: 1;
+  font-size: 0.9rem;
 }
 
 .btn-primary {
@@ -294,9 +296,11 @@ input.room-input {
   display: inline-flex;
   align-items: center;
   gap: 0.25rem;
-  padding: 0.16rem 0.48rem;
+  max-width: 100%;
+  padding: 0.18rem 0.48rem;
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1.2;
   letter-spacing: 0.04em;
   text-transform: uppercase;
   border-radius: 3px;
@@ -386,6 +390,7 @@ input.room-input {
   color: var(--c-surface);
   font-family: var(--font-display);
   font-size: 0.82rem;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -393,6 +398,9 @@ input.room-input {
 }
 
 details.collapsible summary {
+  display: flex;
+  align-items: baseline;
+  gap: 0.35rem;
   cursor: pointer;
   font-family: var(--font-display);
   font-size: 0.96rem;
@@ -407,12 +415,13 @@ details.collapsible summary::-webkit-details-marker {
 }
 
 details.collapsible summary::before {
-  content: '▸ ';
+  content: '▸';
   color: var(--c-gold);
+  flex-shrink: 0;
 }
 
 details.collapsible[open] summary::before {
-  content: '▾ ';
+  content: '▾';
 }
 
 /* Game shell */
@@ -489,7 +498,7 @@ details.collapsible[open] summary::before {
   max-width: 560px;
   margin: 0 auto;
   display: grid;
-  grid-template-columns: repeat(3, 1fr);
+  grid-template-columns: repeat(3, minmax(0, 1fr));
   gap: 0.35rem;
 }
 
@@ -612,6 +621,14 @@ details.collapsible[open] summary::before {
   touch-action: none;
 }
 
+.hold-card .hold-cover {
+  width: 100%;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+}
+
 .hold-card .hold-secret {
   display: none;
   width: 100%;
@@ -693,6 +710,7 @@ details.collapsible[open] summary::before {
   background: var(--c-surface);
   font-size: 0.72rem;
   font-weight: 700;
+  line-height: 1;
   display: inline-flex;
   align-items: center;
   justify-content: center;
@@ -768,12 +786,14 @@ details.collapsible[open] summary::before {
   box-shadow: 0 6px 18px rgba(0, 0, 0, 0.28);
 }
 
-.toast.error {
+.toast.error,
+.toast.toast-error {
   background: var(--c-danger);
   border-color: #4f0e0a;
 }
 
-.toast.success {
+.toast.success,
+.toast.toast-success {
   background: var(--c-success);
   border-color: #173d2c;
 }
@@ -797,6 +817,8 @@ details.collapsible[open] summary::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.55rem;
   padding: 0.68rem 0.8rem;
   border: 2px solid var(--c-ink);
   border-radius: 4px;
@@ -807,6 +829,11 @@ details.collapsible[open] summary::before {
   font-weight: 600;
   text-align: left;
   cursor: pointer;
+}
+
+.choice-btn > span:first-child {
+  min-width: 0;
+  overflow-wrap: anywhere;
 }
 
 .choice-btn:disabled {
@@ -844,5 +871,6 @@ details.collapsible[open] summary::before {
   display: flex;
   align-items: center;
   justify-content: space-between;
-  gap: 0.5rem;
+  flex-wrap: wrap;
+  gap: 0.35rem 0.5rem;
 }

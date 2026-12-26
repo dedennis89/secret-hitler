@@ -730,9 +730,9 @@ function renderTableView(theme) {
         banner
           ? `
         <section class="card stack" style="padding:0.75rem 0.85rem;">
-          <div class="row-between" style="flex-wrap:wrap;gap:0.4rem;">
-            <span class="stamp stamp-slam ${escapeHtml(banner.stampClass)}" style="font-size:1.02rem;">${escapeHtml(banner.stamp)}</span>
-            <button type="button" class="btn btn-icon btn-ghost" data-action="box-dismiss-banner" aria-label="Sluit melding">×</button>
+          <div class="row-between" style="flex-wrap:nowrap;align-items:flex-start;gap:0.45rem;">
+            <span class="stamp stamp-slam ${escapeHtml(banner.stampClass)}" style="font-size:clamp(0.84rem,3.6vw,1.02rem);">${escapeHtml(banner.stamp)}</span>
+            <button type="button" class="btn btn-icon btn-ghost" style="flex-shrink:0;" data-action="box-dismiss-banner" aria-label="Sluit melding">×</button>
           </div>
           <p class="small" style="margin:0;">${escapeHtml(banner.text)}</p>
           ${powerActionBtn ? `<div class="row row-wrap">${powerActionBtn}</div>` : ''}

@@ -51,25 +51,25 @@ export function artWaxSeal(variant = 'wax', className = 'art-wax-seal') {
 
   const innerSymbol =
     variant === 'team-a'
-      ? '<path d="M32 18 L42 25 L39 39 L32 45 L25 39 L22 25 Z" fill="none" stroke="' +
+      ? '<path d="M32 18.5 L42 25.5 L39 39.5 L32 45.5 L25 39.5 L22 25.5 Z" fill="none" stroke="' +
         palette.mark +
-        '" stroke-width="2.4"/><line x1="32" y1="22" x2="32" y2="41" stroke="' +
+        '" stroke-width="2.4"/><line x1="32" y1="22.5" x2="32" y2="41.5" stroke="' +
         palette.mark +
         '" stroke-width="2"/>'
       : variant === 'gold'
-        ? '<polygon points="32,17 36,27 46,27 38,33 41,43 32,37 23,43 26,33 18,27 28,27" fill="' +
+        ? '<polygon points="32,18 35.2,27.6 45.3,27.7 37.1,33.7 40.2,43.3 32,37.4 23.8,43.3 26.9,33.7 18.7,27.7 28.8,27.6" fill="' +
           palette.mark +
           '"/>'
-        : '<rect x="25" y="29" width="14" height="12" rx="2" fill="none" stroke="' +
+        : '<rect x="25" y="30" width="14" height="12" rx="2" fill="none" stroke="' +
           palette.mark +
-          '" stroke-width="2.4"/><path d="M28 29 v-4 a4 4 0 0 1 8 0 v4" fill="none" stroke="' +
+          '" stroke-width="2.4"/><path d="M28 30 v-4 a4 4 0 0 1 8 0 v4" fill="none" stroke="' +
           palette.mark +
           '" stroke-width="2.4"/>';
 
   return `
     <svg class="${className}" viewBox="0 0 64 64" aria-hidden="true">
-      <path d="M32 4c4 0 6 4 10 4s6-2 10 1 3 7 6 10 5 5 5 10-4 7-4 11 2 7-2 10-7 2-10 5-5 5-10 5-7-4-11-4-7 2-10-2-2-7-5-10-5-5-5-10 4-7 4-11-2-7 2-10 7-2 10-5 5-4 10-4z"
-        fill="${palette.outer}" stroke="#e6c67e" stroke-width="1.8" />
+      <path d="M55.7 25.7 Q65.5 32 55.7 38.3 Q61 48.8 49.3 49.3 Q48.8 61 38.3 55.7 Q32 65.5 25.7 55.7 Q15.2 61 14.7 49.3 Q3 48.8 8.3 38.3 Q-1.5 32 8.3 25.7 Q3 15.2 14.7 14.7 Q15.2 3 25.7 8.3 Q32 -1.5 38.3 8.3 Q48.8 3 49.3 14.7 Q61 15.2 55.7 25.7 Z"
+        fill="${palette.outer}" stroke="#e6c67e" stroke-width="1.8" stroke-linejoin="round" />
       <circle cx="32" cy="32" r="19" fill="${palette.inner}" stroke="#c8a055" stroke-width="1.4" />
       ${innerSymbol}
     </svg>

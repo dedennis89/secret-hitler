@@ -390,7 +390,7 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
       const isLast = idx === state.players.length - 1;
       return `
         <li class="player-item" ${isHost ? `draggable="true" data-player-id="${escapeHtml(p.id)}"` : ''}>
-          <div class="row" style="min-width:0;">
+          <div class="row" style="min-width:0;flex-wrap:wrap;">
             ${isHost ? '<span class="drag-grip" aria-hidden="true">⋮⋮</span>' : ''}
             <span class="seat-num">${idx + 1}</span>
             <span class="conn-dot ${dotClass}" title="${p.connected ? 'Online' : 'Offline'}"></span>
