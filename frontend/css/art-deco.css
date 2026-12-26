@@ -755,36 +755,58 @@ input[type='checkbox'] {
   text-shadow: 0 2px 4px rgba(0, 0, 0, 0.45);
 }
 
-.big-board-a {
+.card.big-board-a {
   border-color: #7ea8b6;
-  background-image:
-    linear-gradient(180deg, #27596b 0%, #163643 100%);
+  background: linear-gradient(180deg, #27596b 0%, #163643 100%);
+  background-color: #1c4454;
+  background-size: 100% 100%;
+  background-position: 0 0;
+  background-repeat: no-repeat;
   box-shadow:
     inset 0 0 0 1px rgba(205, 232, 240, 0.28),
-    inset 0 0 36px rgba(0, 0, 0, 0.3),
-    0 16px 32px rgba(0, 0, 0, 0.55);
-}
-
-.big-board-b {
-  border-color: #d68a7f;
-  background-image:
-    linear-gradient(180deg, #8b241d 0%, #4e120e 100%);
-  box-shadow:
-    inset 0 0 0 1px rgba(247, 198, 190, 0.25),
     inset 0 0 36px rgba(0, 0, 0, 0.35),
     0 16px 32px rgba(0, 0, 0, 0.55);
 }
 
-.big-track {
-  display: grid;
-  gap: 0.5rem;
+.card.big-board-b {
+  border-color: #d68a7f;
+  background: linear-gradient(180deg, #8b241d 0%, #4e120e 100%);
+  background-color: #6b1a14;
+  background-size: 100% 100%;
+  background-position: 0 0;
+  background-repeat: no-repeat;
+  box-shadow:
+    inset 0 0 0 1px rgba(247, 198, 190, 0.25),
+    inset 0 0 36px rgba(0, 0, 0, 0.38),
+    0 16px 32px rgba(0, 0, 0, 0.55);
 }
 
-.big-track-5 { grid-template-columns: repeat(5, 1fr); }
-.big-track-6 { grid-template-columns: repeat(6, 1fr); }
+.card.big-board h2 {
+  color: var(--noir-ivory);
+}
+
+.big-track {
+  display: grid;
+  gap: 0.45rem;
+}
+
+.big-track-5 { grid-template-columns: repeat(5, minmax(0, 1fr)); }
+.big-track-6 { grid-template-columns: repeat(6, minmax(0, 1fr)); }
+
+/* Tafel-modus (.screen is max 560px) en smalle schermen: 3×2 i.p.v. geplet 6-op-een-rij */
+.screen .big-track-6 {
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+}
+
+@media (max-width: 680px) {
+  .big-track-6 {
+    grid-template-columns: repeat(3, minmax(0, 1fr));
+  }
+}
 
 .big-slot {
-  min-height: 96px;
+  min-width: 0;
+  min-height: 88px;
   border: 1.5px solid rgba(255, 244, 219, 0.25);
   border-radius: 5px;
   padding: 0.4rem 0.25rem;
@@ -795,7 +817,7 @@ input[type='checkbox'] {
   gap: 0.3rem;
   text-align: center;
   background: rgba(10, 7, 5, 0.34);
-  color: rgba(246, 235, 210, 0.88);
+  color: rgba(246, 235, 210, 0.92);
   box-shadow: inset 0 4px 10px rgba(0, 0, 0, 0.5);
 }
 
@@ -1084,15 +1106,19 @@ input[type='checkbox'] {
 
 /* Mobiele schaalcorrecties */
 @media (max-width: 520px) {
+  .big-track-5 {
+    gap: 0.3rem;
+  }
   .big-slot {
-    min-height: 74px;
+    min-height: 72px;
+    padding: 0.3rem 0.18rem;
   }
   .power-svg {
     width: 22px;
     height: 22px;
   }
   .big-slot-label {
-    font-size: 0.64rem;
+    font-size: 0.62rem;
   }
 }
 
@@ -2019,7 +2045,8 @@ details.collapsible summary::before {
 /* Koperen Election Tracker-rail */
 .tracker-rail {
   position: relative;
-  display: flex;
+  display: inline-flex;
+  align-self: flex-start;
   align-items: center;
   gap: 0.65rem;
   margin-top: 0.38rem;
@@ -2028,8 +2055,8 @@ details.collapsible summary::before {
 .tracker-rail::before {
   content: '';
   position: absolute;
-  left: 12px;
-  right: 12px;
+  left: 14px;
+  right: 14px;
   top: 50%;
   height: 3px;
   transform: translateY(-50%);
