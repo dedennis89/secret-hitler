@@ -183,23 +183,49 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
         <section class="card">
           <details class="collapsible" ${prefillRoom ? '' : 'open'}>
             <summary>Nieuwe kamer openen (Host)</summary>
-            <form id="form-create" class="stack" style="margin-top:0.75rem;">
+                        <form id="form-create" class="stack" autocomplete="off" style="margin-top:0.75rem;">
               <label class="field">
                 Jouw naam (Host)
-                <input type="text" name="hostName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
+                <input
+                  type="text"
+                  name="hostName"
+                  maxlength="24"
+                  autocomplete="off"
+                  data-lpignore="true"
+                  data-1p-ignore
+                  data-bwignore="true"
+                  data-form-type="other"
+                  required
+                  placeholder="Bijv. Dennis"
+                />
               </label>
               ${
                 pinRequired
                   ? `
                 <label class="field">
                   Host-pincode
-                  <input type="password" name="pin" inputmode="numeric" autocomplete="off" required placeholder="Pincode" />
+                  <input
+                    type="text"
+                    name="pin"
+                    class="pin-mask"
+                    inputmode="numeric"
+                    autocomplete="off"
+                    autocapitalize="off"
+                    spellcheck="false"
+                    data-lpignore="true"
+                    data-1p-ignore
+                    data-bwignore="true"
+                    data-form-type="other"
+                    required
+                    placeholder="Pincode"
+                  />
                 </label>
               `
                   : ''
               }
               <button type="submit" class="btn btn-team-a btn-full">Open nieuwe kamer</button>
             </form>
+
           </details>
         </section>
 
