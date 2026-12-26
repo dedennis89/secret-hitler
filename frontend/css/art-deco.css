@@ -1591,11 +1591,19 @@ input[type='checkbox'] {
 .board-shell {
   min-height: 100dvh;
   max-width: 1280px;
+  width: 100%;
   margin: 0 auto;
   padding: calc(0.85rem + var(--safe-top)) 1rem calc(1.35rem + var(--safe-bottom));
   display: flex;
   flex-direction: column;
   gap: 0.9rem;
+}
+
+@media (max-width: 520px) {
+  .board-shell {
+    padding-left: 0.65rem;
+    padding-right: 0.65rem;
+  }
 }
 
 .board-topbar {
