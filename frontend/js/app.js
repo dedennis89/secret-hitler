@@ -7,9 +7,10 @@ import {
   requestWakeLock,
   saveSession,
 } from './helpers.js';
-import { renderHomeView, renderLobbyView } from './views-lobby.js';
+import { renderHomeView, renderLobbyView } from './views-lobby.js?v=5';
 import { renderGameShell } from './views-game.js';
 import { playBoardCue, renderBoardView, unlockBoardAudio } from './views-board.js';
+import { handleBoxClick, renderBoxView } from './views-box.js?v=5';
 
 const appRoot = document.getElementById('app');
 const toastRoot = document.getElementById('toast-root');
@@ -20,6 +21,10 @@ const urlBoard =
   params.get('view') === 'board' ||
   window.location.pathname === '/board' ||
   window.location.pathname.startsWith('/board/');
+const urlBox =
+  params.get('view') === 'doos' ||
+  params.get('view') === 'box' ||
+  window.location.pathname === '/doos';
 const pathRoom = window.location.pathname.startsWith('/board/')
   ? window.location.pathname.slice('/board/'.length).replace(/[^a-zA-Z0-9]/g, '').toUpperCase()
   : '';
@@ -33,6 +38,7 @@ const ctx = {
   loadedThemeId: null,
   gameState: null,
   isBoardMode: urlBoard && Boolean(effectiveRoom),
+  isBoxMode: urlBox,
   boardRoomCode: urlBoard ? effectiveRoom : '',
   ui: {
     prefillRoom: urlBoard ? '' : effectiveRoom,
@@ -109,6 +115,10 @@ function clearTransientUi() {
 }
 
 function render() {
+  if (ctx.isBoxMode) {
+    appRoot.innerHTML = renderBoxView({ theme: ctx.theme });
+    return;
+  }
   if (!ctx.gameState) {
     if (ctx.isBoardMode) {
       appRoot.innerHTML = `<main class="screen center-screen"><div class="card"><h1 class="display">Tafelweergave laden…</h1><p class="muted">Kamer ${ctx.boardRoomCode}</p></div></main>`;
@@ -197,6 +207,7 @@ function setUrlRoom(roomCode, board = false) {
 }
 
 async function attemptAutoReconnect() {
+  if (ctx.isBoxMode) return;
   if (ctx.isBoardMode && ctx.boardRoomCode) {
     const res = await emitAck('room:watch_board', { roomCode: ctx.boardRoomCode });
     if (!res.ok) {
@@ -237,22 +248,23 @@ function setupSocket() {
 
   socket.on('connect', () => {
     ctx.connStatus = 'online';
-    render();
+    if (!ctx.isBoxMode) render();
     attemptAutoReconnect();
   });
 
   socket.io.on('reconnect_attempt', () => {
     ctx.connStatus = 'reconnecting';
-    render();
+    if (!ctx.isBoxMode) render();
   });
 
   socket.on('disconnect', () => {
     ctx.connStatus = 'reconnecting';
     clearActiveHold();
-    render();
+    if (!ctx.isBoxMode) render();
   });
 
   socket.on('game:state', async (nextState) => {
+    if (ctx.isBoxMode) return;
     const phaseKey = `${nextState.roomCode}:${nextState.phase}:${nextState.roundNumber}`;
     if (phaseKey !== ctx.prevPhaseKey) {
       ctx.prevPhaseKey = phaseKey;
@@ -673,6 +685,34 @@ appRoot.addEventListener('click', async (e) => {
     setUrlRoom('', false);
     releaseWakeLock();
     render();
+    return;
+  }
+
+  if (action === 'open-box-mode') {
+    ctx.isBoxMode = true;
+    const next = new URL(window.location.href);
+    next.searchParams.delete('room');
+    next.searchParams.set('view', 'doos');
+    window.history.replaceState({}, '', next.toString());
+    requestWakeLock();
+    render();
+    return;
+  }
+
+  if (action.startsWith('box-')) {
+    handleBoxClick(action, btn, {
+      showToast,
+      requestRender: render,
+      onExit: () => {
+        ctx.isBoxMode = false;
+        const next = new URL(window.location.href);
+        if (next.pathname === '/doos') next.pathname = '/';
+        next.searchParams.delete('view');
+        window.history.replaceState({}, '', next.toString());
+        releaseWakeLock();
+        render();
+      },
+    });
   }
 });
 
@@ -723,7 +763,9 @@ document.addEventListener('pointerdown', (e) => {
   ctx.ui.activeHoldId = card.dataset.holdId || null;
   card.classList.add('is-revealed');
   const isRoleOrParty = card.dataset.holdId === 'night-role' || card.dataset.holdId === 'id-role' || card.dataset.holdId === 'id-party';
-  if (isRoleOrParty && ctx.gameState?.me?.party) {
+  if (card.dataset.revealClass) {
+    card.classList.add(card.dataset.revealClass);
+  } else if (isRoleOrParty && ctx.gameState?.me?.party) {
     card.classList.add(ctx.gameState.me.party === 'TEAM_A' ? 'reveal-team-a' : 'reveal-team-b');
   } else if (card.dataset.holdId === 'investigate-result' && ctx.gameState?.private?.investigation?.party) {
     card.classList.add(
@@ -741,7 +783,7 @@ window.addEventListener('blur', clearActiveHold);
 document.addEventListener('visibilitychange', () => {
   if (document.visibilityState !== 'visible') {
     clearActiveHold();
-  } else if (ctx.gameState && ctx.gameState.phase !== 'LOBBY') {
+  } else if (ctx.isBoxMode || (ctx.gameState && ctx.gameState.phase !== 'LOBBY')) {
     requestWakeLock();
   }
 });

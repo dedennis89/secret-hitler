@@ -91,6 +91,13 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
         </details>
       </section>
 
+      <section class="card stack">
+        <span class="dossier-tag">Zonder kamercode / 1 telefoon</span>
+        <h2 style="margin:0;">Tafel-modus (digitale doos)</h2>
+        <p class="small muted" style="margin:0;">Back-up voor als je het bordspel niet bij je hebt: beheert trekstapel, bord en wetgeving via doorgeven (optioneel inclusief rollen).</p>
+        <button type="button" class="btn btn-primary btn-full" data-action="open-box-mode">Open Tafel-modus</button>
+      </section>
+
       <section class="card">
         <details class="collapsible">
           <summary>Herkoppelen / Tafelweergave</summary>
