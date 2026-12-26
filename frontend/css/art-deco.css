@@ -536,7 +536,9 @@ input[type='checkbox'] {
 
 .qr-plate .qr-img {
   width: 184px;
-  height: 184px;
+  max-width: 100%;
+  height: auto !important;
+  aspect-ratio: 1 / 1;
   border: 2px solid var(--noir-brass-bright);
   border-radius: 4px;
   outline: none;
