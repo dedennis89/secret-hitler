@@ -7,10 +7,10 @@ import {
   requestWakeLock,
   saveSession,
 } from './helpers.js';
-import { renderHomeView, renderLobbyView } from './views-lobby.js?v=5';
+import { renderHomeView, renderLobbyView } from './views-lobby.js?v=6';
 import { renderGameShell } from './views-game.js';
 import { playBoardCue, renderBoardView, unlockBoardAudio } from './views-board.js';
-import { handleBoxClick, renderBoxView } from './views-box.js?v=5';
+import { handleBoxClick, renderBoxView } from './views-box.js?v=6';
 
 const appRoot = document.getElementById('app');
 const toastRoot = document.getElementById('toast-root');
@@ -61,6 +61,7 @@ const ctx = {
         return 'ring';
       }
     })(),
+    homeMode: 'box',
   },
   prevPhaseKey: '',
   prevBoardSnapshot: null,
@@ -684,6 +685,12 @@ appRoot.addEventListener('click', async (e) => {
     ctx.gameState = null;
     setUrlRoom('', false);
     releaseWakeLock();
+    render();
+    return;
+  }
+
+  if (action === 'set-home-mode') {
+    ctx.ui.homeMode = btn.dataset.mode === 'multi' ? 'multi' : 'box';
     render();
     return;
   }

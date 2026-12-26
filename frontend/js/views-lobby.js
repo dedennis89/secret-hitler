@@ -4,6 +4,7 @@ import { escapeHtml, teamPlural } from './helpers.js';
 export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
   const prefillRoom = escapeHtml(ui.prefillRoom || '');
   const pinRequired = Boolean(serverConfig?.pinRequired);
+  const homeMode = ui.homeMode === 'multi' ? 'multi' : 'box';
   const connLabel =
     connStatus === 'online'
       ? 'Verbonden'
@@ -16,8 +17,11 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
       <header class="brand-header">
         <div class="row-between tiny">
           <span class="row">
-            <span class="conn-dot conn-${connStatus}"></span>
-            <span>${connLabel}</span>
+            ${
+              homeMode === 'multi' || prefillRoom
+                ? `<span class="conn-dot conn-${connStatus}"></span><span>${connLabel}</span>`
+                : '<span>1 telefoon · op vertrouwen</span>'
+            }
           </span>
           <span style="letter-spacing:0.08em;text-transform:uppercase;">Telefoon &amp; Tafel</span>
         </div>
@@ -50,82 +54,130 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
         </section>
       `
           : `
-        <section class="card card-gold stack">
-          <span class="dossier-tag">Toegang</span>
-          <h2>Deelnemen met kamercode</h2>
-          <form id="form-join" class="stack">
-            <label class="field">
-              Kamercode (5 tekens)
-              <input type="text" name="roomCode" class="room-input" maxlength="5" autocomplete="off" required placeholder="ABCDE" />
-            </label>
-            <label class="field">
-              Jouw naam
-              <input type="text" name="playerName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
-            </label>
-            <button type="submit" class="btn btn-primary btn-full">Deelnemen</button>
-          </form>
-        </section>
+        <div class="mode-switch" role="tablist" aria-label="Kies spelversie">
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${homeMode === 'box' ? 'true' : 'false'}"
+            class="mode-switch-btn ${homeMode === 'box' ? 'is-active' : ''}"
+            data-action="set-home-mode"
+            data-mode="box"
+          >
+            <span>Tafel-modus</span>
+            <span class="mode-switch-sub">1 telefoon (standaard)</span>
+          </button>
+          <button
+            type="button"
+            role="tab"
+            aria-selected="${homeMode === 'multi' ? 'true' : 'false'}"
+            class="mode-switch-btn ${homeMode === 'multi' ? 'is-active' : ''}"
+            data-action="set-home-mode"
+            data-mode="multi"
+          >
+            <span>Eigen telefoons</span>
+            <span class="mode-switch-sub">Uitgebreide versie</span>
+          </button>
+        </div>
       `
       }
 
-      <section class="card">
-        <details class="collapsible" ${prefillRoom ? '' : 'open'}>
-          <summary>Nieuwe kamer openen (Host)</summary>
-          <form id="form-create" class="stack" style="margin-top:0.75rem;">
-            <label class="field">
-              Jouw naam (Host)
-              <input type="text" name="hostName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
-            </label>
-            ${
-              pinRequired
-                ? `
-              <label class="field">
-                Host-pincode
-                <input type="password" name="pin" inputmode="numeric" autocomplete="off" required placeholder="Pincode" />
-              </label>
-            `
-                : ''
-            }
-            <button type="submit" class="btn btn-team-a btn-full">Open nieuwe kamer</button>
-          </form>
-        </details>
-      </section>
+      ${
+        !prefillRoom && homeMode === 'box'
+          ? `
+        <section class="card card-gold stack">
+          <span class="dossier-tag">Eenvoudige versie · Standaard</span>
+          <h2 style="margin:0;">Tafel-modus (digitale speldoos)</h2>
+          <p class="small muted" style="margin:0;">
+            Speel samen op <strong>één telefoon</strong> als back-up voor het bordspel. Beheert trekstapel, aflegstapel, bord en wetgeving met dubbele bevestiging voordat kaarten zichtbaar worden (optioneel inclusief rollen).
+          </p>
+          <button type="button" class="btn btn-primary btn-full" data-action="open-box-mode">Start Tafel-modus</button>
+        </section>
 
-      <section class="card stack">
-        <span class="dossier-tag">Zonder kamercode / 1 telefoon</span>
-        <h2 style="margin:0;">Tafel-modus (digitale doos)</h2>
-        <p class="small muted" style="margin:0;">Back-up voor als je het bordspel niet bij je hebt: beheert trekstapel, bord en wetgeving via doorgeven (optioneel inclusief rollen).</p>
-        <button type="button" class="btn btn-primary btn-full" data-action="open-box-mode">Open Tafel-modus</button>
-      </section>
+        <section class="card stack" style="padding:0.85rem 1rem;">
+          <p class="small muted" style="margin:0;">
+            Met iedereen op zijn eigen telefoon spelen (incl. geheim stemmen, <strong>/board</strong>-tafelbord en <strong>Extra Editie</strong>-recap)?
+          </p>
+          <button type="button" class="btn btn-small btn-ghost btn-full" data-action="set-home-mode" data-mode="multi">
+            Open uitgebreide versie (eigen telefoons)
+          </button>
+        </section>
+      `
+          : `
+        ${
+          !prefillRoom
+            ? `
+          <section class="card card-gold stack">
+            <span class="dossier-tag">Uitgebreid · Kamercode</span>
+            <h2>Deelnemen met kamercode</h2>
+            <form id="form-join" class="stack">
+              <label class="field">
+                Kamercode (5 tekens)
+                <input type="text" name="roomCode" class="room-input" maxlength="5" autocomplete="off" required placeholder="ABCDE" />
+              </label>
+              <label class="field">
+                Jouw naam
+                <input type="text" name="playerName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
+              </label>
+              <button type="submit" class="btn btn-primary btn-full">Deelnemen</button>
+            </form>
+          </section>
+        `
+            : ''
+        }
 
-      <section class="card">
-        <details class="collapsible">
-          <summary>Herkoppelen / Tafelweergave</summary>
-          <div class="stack" style="margin-top:0.75rem;">
-            <form id="form-redeem" class="stack">
-              <p class="small muted" style="margin:0;">Nieuwe telefoon halverwege het spel? Vraag de host om een eenmalige 6-tekens herkoppel-code.</p>
+        <section class="card">
+          <details class="collapsible" ${prefillRoom ? '' : 'open'}>
+            <summary>Nieuwe kamer openen (Host)</summary>
+            <form id="form-create" class="stack" style="margin-top:0.75rem;">
               <label class="field">
-                Kamercode
-                <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
+                Jouw naam (Host)
+                <input type="text" name="hostName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
               </label>
-              <label class="field">
-                Herkoppel-code
-                <input type="text" name="reconnectCode" class="room-input" maxlength="6" autocomplete="off" required placeholder="XYZ123" />
-              </label>
-              <button type="submit" class="btn btn-ghost btn-full">Herkoppel mijn plek</button>
+              ${
+                pinRequired
+                  ? `
+                <label class="field">
+                  Host-pincode
+                  <input type="password" name="pin" inputmode="numeric" autocomplete="off" required placeholder="Pincode" />
+                </label>
+              `
+                  : ''
+              }
+              <button type="submit" class="btn btn-team-a btn-full">Open nieuwe kamer</button>
             </form>
-            <div class="deco-divider">Of</div>
-            <form id="form-board" class="stack">
-              <p class="small muted" style="margin:0;">Centraal bord voor tablet, laptop of tv midden op tafel:</p>
-              <label class="field">
-                Kamercode
-                <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
-              </label>
-              <button type="submit" class="btn btn-small btn-ghost btn-full">Open tafelweergave</button>
-            </form>
-          </div>
-        </details>
-      </section>
+          </details>
+        </section>
+
+        <section class="card">
+          <details class="collapsible">
+            <summary>Herkoppelen / Tafelweergave</summary>
+            <div class="stack" style="margin-top:0.75rem;">
+              <form id="form-redeem" class="stack">
+                <p class="small muted" style="margin:0;">Nieuwe telefoon halverwege het spel? Vraag de host om een eenmalige 6-tekens herkoppel-code.</p>
+                <label class="field">
+                  Kamercode
+                  <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
+                </label>
+                <label class="field">
+                  Herkoppel-code
+                  <input type="text" name="reconnectCode" class="room-input" maxlength="6" autocomplete="off" required placeholder="XYZ123" />
+                </label>
+                <button type="submit" class="btn btn-ghost btn-full">Herkoppel mijn plek</button>
+              </form>
+              <div class="deco-divider">Of</div>
+              <form id="form-board" class="stack">
+                <p class="small muted" style="margin:0;">Centraal bord voor tablet, laptop of tv midden op tafel:</p>
+                <label class="field">
+                  Kamercode
+                  <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
+                </label>
+                <button type="submit" class="btn btn-small btn-ghost btn-full">Open tafelweergave</button>
+              </form>
+            </div>
+          </details>
+        </section>
+      `
+      }
 
       <footer class="license-footer">${escapeHtml(theme?.licenseCredit || '')}</footer>
     </main>

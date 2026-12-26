@@ -72,6 +72,8 @@ function defaultState() {
     electionTracker: 0,
     hand: [],
     cardsHidden: false,
+    revealConfirm: false,
+    revealed: false,
     vetoRejectedThisHand: false,
     selectedCardIdx: null,
     selectedPlayerIdx: null,
@@ -106,7 +108,13 @@ let st = loadBoxState();
 
 function saveBoxState() {
   try {
-    localStorage.setItem(BOX_STORAGE_KEY, JSON.stringify(st));
+    const safe = {
+      ...st,
+      revealed: false,
+      revealConfirm: false,
+      cardsHidden: st.phase === 'PRES_PICK' || st.phase === 'CHANC_PICK' ? true : st.cardsHidden,
+    };
+    localStorage.setItem(BOX_STORAGE_KEY, JSON.stringify(safe));
   } catch {
     // Opslag geblokkeerd: werkt wel binnen het huidige tabblad.
   }
@@ -200,23 +208,61 @@ function renderDecreeCard({ teamKey, idx = null, selected = false, staticCard = 
   `;
 }
 
-function renderHoldCard({ holdId, coverStamp = 'Vertrouwelijk', coverTitle, coverHint, sealVariant = 'wax', revealClass = '', secretHtml }) {
-  return `
-    <button
-      type="button"
-      class="hold-card"
-      data-hold-id="${escapeHtml(holdId)}"
-      data-reveal-class="${escapeHtml(revealClass)}"
-      aria-label="${escapeHtml(coverTitle)}"
-    >
-      <div class="hold-cover">
-        <div class="hold-stamp-top">${escapeHtml(coverStamp)}</div>
-        ${artWaxSeal(sealVariant, 'art-wax-seal')}
-        <div class="display" style="font-size:1.15rem;margin-bottom:0.2rem;">${escapeHtml(coverTitle)}</div>
-        <div class="tiny" style="opacity:0.82;">${escapeHtml(coverHint || 'Houd ingedrukt · laat los om te sluiten')}</div>
+function renderRevealGate({
+  stamp = 'Vertrouwelijk',
+  title,
+  confirmText,
+  openLabel,
+  confirmAction = 'box-reveal-confirm',
+  sealVariant = 'wax',
+  hint = '',
+}) {
+  if (st.revealConfirm) {
+    return `
+      <div class="reveal-gate is-confirming">
+        <div class="hold-stamp-top">Weet je het zeker?</div>
+        <p class="small" style="margin:0.35rem 0 0.8rem;color:var(--noir-ivory);">
+          <strong>${escapeHtml(confirmText)}</strong>
+        </p>
+        <div class="btn-grid-2">
+          <button type="button" class="btn btn-primary" data-action="${escapeHtml(confirmAction)}">Ja, toon nu</button>
+          <button type="button" class="btn btn-ghost box-dark-ghost" data-action="box-reveal-cancel">Annuleer</button>
+        </div>
       </div>
-      <div class="hold-secret">${secretHtml}</div>
-    </button>
+    `;
+  }
+  return `
+    <div class="reveal-gate">
+      <div class="hold-stamp-top">${escapeHtml(stamp)}</div>
+      ${artWaxSeal(sealVariant, 'art-wax-seal')}
+      <div class="display" style="font-size:1.15rem;color:var(--noir-brass-bright);margin-bottom:0.2rem;">${escapeHtml(title)}</div>
+      ${hint ? `<div class="tiny" style="color:var(--noir-sand);margin-bottom:0.75rem;">${escapeHtml(hint)}</div>` : ''}
+      <button type="button" class="btn btn-primary btn-full" data-action="box-reveal-ask">${escapeHtml(openLabel)}</button>
+    </div>
+  `;
+}
+
+function renderPresHandoverView() {
+  return `
+    <main class="screen center-screen">
+      <section class="card card-gold stack">
+        <span class="dossier-tag">${artTokenIcon('president')} President · 3 kaarten</span>
+        <h2 style="margin:0;">Geef aan de President</h2>
+        <p class="small muted" style="margin:0;">De 3 beleidskaarten liggen klaar. Tik pas op <strong>Toon</strong> als alleen de President meekijkt.</p>
+        ${renderRevealGate({
+          stamp: 'Alleen voor de President',
+          title: '3 kaarten liggen klaar',
+          confirmText: 'Weet je zeker dat jij de President bent en niemand anders meekijkt?',
+          openLabel: 'Toon 3 kaarten',
+          confirmAction: 'box-pres-open',
+          sealVariant: 'wax',
+          hint: 'Op vertrouwen: bevestig voordat de kaarten open gaan',
+        })}
+        <button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-pres-cancel-draw">
+          Per ongeluk getikt? Leg kaarten terug bovenop
+        </button>
+      </section>
+    </main>
   `;
 }
 
@@ -333,7 +379,7 @@ function renderTopBar() {
       </span>
       <div class="row" style="gap:0.35rem;">
         ${
-          showBack && st.phase !== 'PRES_PICK' && st.phase !== 'CHANC_HANDOVER' && st.phase !== 'CHANC_PICK' && st.phase !== 'VETO_PRES_CHECK'
+          showBack && st.phase !== 'PRES_HANDOVER' && st.phase !== 'PRES_PICK' && st.phase !== 'CHANC_HANDOVER' && st.phase !== 'CHANC_PICK' && st.phase !== 'VETO_PRES_CHECK'
             ? '<button type="button" class="btn btn-small btn-ghost" data-action="box-to-table">Terug</button>'
             : ''
         }
@@ -466,20 +512,16 @@ function renderRoleHandoverView(theme) {
       `
       : '';
 
+  const partyCls = player.party === 'TEAM_A' ? 'reveal-team-a' : 'reveal-team-b';
   return `
     <main class="screen center-screen">
       <section class="card card-gold stack">
         <span class="dossier-tag">Speler ${st.roleCursor + 1} van ${st.players.length}</span>
         <h2 style="margin:0;">Geef aan ${escapeHtml(player.name)}</h2>
-        <p class="small muted" style="margin:0;">Houd de lakzegel ingedrukt om je geheime rol te zien. Laat los voordat je de telefoon doorgeeft.</p>
-        ${renderHoldCard({
-          holdId: 'box-role',
-          coverStamp: 'Strikt vertrouwelijk',
-          coverTitle: `Dossier: ${player.name}`,
-          coverHint: 'Houd ingedrukt om te openen',
-          sealVariant: 'wax',
-          revealClass: player.party === 'TEAM_A' ? 'reveal-team-a' : 'reveal-team-b',
-          secretHtml: `
+        ${
+          st.revealed
+            ? `
+          <div class="revealed-sheet ${partyCls}">
             <div class="secret-sheet">
               ${artPolicyEmblem(player.party, 'secret-watermark')}
               <div class="secret-sheet-body">
@@ -490,11 +532,23 @@ function renderRoleHandoverView(theme) {
                 ${alliesHtml}
               </div>
             </div>
-          `,
-        })}
-        <button type="button" class="btn btn-primary btn-full" data-action="box-role-next">
-          ${isLast ? 'Klaar — open het tafelbord' : `Gezien, geef aan ${escapeHtml(st.players[st.roleCursor + 1].name)}`}
-        </button>
+          </div>
+          <button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-reveal-hide">Verberg rol</button>
+          <button type="button" class="btn btn-primary btn-full" data-action="box-role-next">
+            ${isLast ? 'Verberg & open het tafelbord' : `Verberg & geef aan ${escapeHtml(st.players[st.roleCursor + 1].name)}`}
+          </button>
+        `
+            : `
+          <p class="small muted" style="margin:0;">Geef de telefoon eerst door. Open pas als alleen <strong>${escapeHtml(player.name)}</strong> kijkt.</p>
+          ${renderRevealGate({
+            stamp: 'Strikt vertrouwelijk',
+            title: `Dossier: ${player.name}`,
+            confirmText: `Weet je zeker dat jij ${player.name} bent en niemand anders meekijkt?`,
+            openLabel: `Toon rol van ${player.name}`,
+            sealVariant: 'wax',
+          })}
+        `
+        }
       </section>
     </main>
   `;
@@ -627,14 +681,20 @@ function renderPresPickView(theme) {
 function renderChancHandoverView() {
   return `
     <main class="screen center-screen">
-      <section class="card card-gold stack center">
+      <section class="card card-gold stack">
         <div class="deco-divider">Gesloten overdracht</div>
-        ${artWaxSeal('wax', 'art-wax-seal')}
-        <h2 style="margin:0;">Geef aan de Kanselier</h2>
-        <p class="small muted" style="margin:0;">
-          ${st.vetoRejectedThisHand ? 'De President weigerde het veto. De Kanselier moet nu alsnog 1 wet kiezen.' : 'De President heeft 1 kaart geheim afgelegd. Er liggen nog 2 kaarten klaar.'}
-        </p>
-        <button type="button" class="btn btn-primary btn-full" data-action="box-chanc-open">Kanselier: toon 2 kaarten</button>
+        <h2 class="center" style="margin:0;">Geef aan de Kanselier</h2>
+        ${renderRevealGate({
+          stamp: 'Alleen voor de Kanselier',
+          title: '2 kaarten liggen klaar',
+          confirmText: 'Weet je zeker dat jij de Kanselier bent en niemand anders meekijkt?',
+          openLabel: 'Kanselier: toon 2 kaarten',
+          confirmAction: 'box-chanc-open',
+          sealVariant: 'wax',
+          hint: st.vetoRejectedThisHand
+            ? 'Veto geweigerd — de Kanselier moet alsnog 1 wet kiezen.'
+            : 'De President heeft 1 kaart geheim afgelegd.',
+        })}
       </section>
     </main>
   `;
@@ -718,30 +778,37 @@ function renderPeekOverlay(theme) {
           <div class="power-medallion">${artPowerIcon('PEEK', 'power-svg')}</div>
           <h2 style="margin:0;">Beleid spieken</h2>
         </div>
-        <p class="small muted" style="margin:0;">Houd de zegel ingedrukt om de bovenste 3 kaarten van de trekstapel in volgorde te bekijken. De volgorde verandert niet.</p>
-        ${renderHoldCard({
-          holdId: 'box-peek',
-          coverStamp: 'Geheime inzage',
-          coverTitle: 'Bovenste 3 kaarten',
-          coverHint: 'Houd ingedrukt · boven → onder',
-          sealVariant: 'gold',
-          secretHtml: `
-            <div class="secret-kicker" style="margin-bottom:0.5rem;">Volgende 3 kaarten (boven → onder)</div>
-            <div class="policy-grid-3">
-              ${top3
-                .map((c, i) =>
-                  renderDecreeCard({
-                    teamKey: c,
-                    staticCard: true,
-                    orderLabel: `${i + 1}e`,
-                    theme,
-                  })
-                )
-                .join('')}
-            </div>
-          `,
-        })}
-        <button type="button" class="btn btn-primary btn-full" data-action="box-to-table">Klaar &amp; terug naar bord</button>
+        ${
+          st.revealed
+            ? `
+          <div class="tiny muted" style="font-weight:700;text-transform:uppercase;">Volgende 3 kaarten (boven → onder)</div>
+          <div class="policy-grid-3">
+            ${top3
+              .map((c, i) =>
+                renderDecreeCard({
+                  teamKey: c,
+                  staticCard: true,
+                  orderLabel: `${i + 1}e`,
+                  theme,
+                })
+              )
+              .join('')}
+          </div>
+          <button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-reveal-hide">Verberg kaarten</button>
+          <button type="button" class="btn btn-primary btn-full" data-action="box-to-table">Klaar &amp; terug naar bord</button>
+        `
+            : `
+          <p class="small muted" style="margin:0;">Bekijk de bovenste 3 kaarten van de trekstapel in volgorde. De volgorde verandert niet.</p>
+          ${renderRevealGate({
+            stamp: 'Geheime inzage',
+            title: 'Bovenste 3 kaarten',
+            confirmText: 'Weet je zeker dat jij de President bent en niemand anders meekijkt?',
+            openLabel: 'Toon bovenste 3 kaarten',
+            sealVariant: 'gold',
+          })}
+          <button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-to-table">Terug naar bord</button>
+        `
+        }
       </section>
     </main>
   `;
@@ -849,19 +916,16 @@ function renderInvestResultView(theme, showFullRole = false) {
     }
   }
 
+  const partyCls = player.party === 'TEAM_A' ? 'reveal-team-a' : 'reveal-team-b';
   return `
     <main class="screen center-screen">
       <section class="card card-team-b stack">
         <span class="dossier-tag is-team-b">${showFullRole ? 'Eigen dossier' : 'Privé-inspectie'}</span>
         <h2 style="margin:0;">${showFullRole ? escapeHtml(player.name) : `Partijkaart: ${escapeHtml(player.name)}`}</h2>
-        ${renderHoldCard({
-          holdId: 'box-invest',
-          coverStamp: 'Alleen voor jou',
-          coverTitle: `Dossier: ${player.name}`,
-          coverHint: showFullRole ? 'Houd ingedrukt voor je geheime rol' : 'Toont alleen Liberaal of Fascist',
-          sealVariant: showFullRole ? 'wax' : 'gold',
-          revealClass: player.party === 'TEAM_A' ? 'reveal-team-a' : 'reveal-team-b',
-          secretHtml: `
+        ${
+          st.revealed
+            ? `
+          <div class="revealed-sheet ${partyCls}">
             <div class="secret-sheet">
               ${artPolicyEmblem(player.party, 'secret-watermark')}
               <div class="secret-sheet-body">
@@ -870,9 +934,24 @@ function renderInvestResultView(theme, showFullRole = false) {
                 ${showFullRole ? extra : `<div class="tiny" style="opacity:0.9;">${escapeHtml(theme?.contextualRules?.partyCardHint || '')}</div>`}
               </div>
             </div>
-          `,
-        })}
-        <button type="button" class="btn btn-primary btn-full" data-action="box-to-table">Klaar &amp; terug naar bord</button>
+          </div>
+          <button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-reveal-hide">Verberg</button>
+          <button type="button" class="btn btn-primary btn-full" data-action="box-to-table">Klaar &amp; terug naar bord</button>
+        `
+            : `
+          ${renderRevealGate({
+            stamp: 'Alleen voor jou',
+            title: `Dossier: ${player.name}`,
+            confirmText: showFullRole
+              ? `Weet je zeker dat jij ${player.name} bent en niemand anders meekijkt?`
+              : `Weet je zeker dat alleen de President nu kijkt naar de partijkaart van ${player.name}?`,
+            openLabel: showFullRole ? 'Toon mijn rol' : 'Toon partijkaart',
+            sealVariant: showFullRole ? 'wax' : 'gold',
+            hint: showFullRole ? 'Toont jouw rol & eventuele teamgenoten' : 'Toont alleen Liberaal of Fascist',
+          })}
+          <button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-to-table">Terug naar bord</button>
+        `
+        }
       </section>
     </main>
   `;
@@ -964,6 +1043,7 @@ export function renderBoxView({ theme }) {
   if (st.phase === 'ROLE_SETUP') return renderRoleSetupView(theme);
   if (st.phase === 'ROLE_HANDOVER') return renderRoleHandoverView(theme);
   if (st.phase === 'TABLE') return renderTableView(theme);
+  if (st.phase === 'PRES_HANDOVER') return renderPresHandoverView();
   if (st.phase === 'PRES_PICK') return renderPresPickView(theme);
   if (st.phase === 'CHANC_HANDOVER') return renderChancHandoverView();
   if (st.phase === 'CHANC_PICK') return renderChancPickView(theme);
@@ -1043,7 +1123,35 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
     return;
   }
 
+  if (action === 'box-reveal-ask') {
+    st.revealConfirm = true;
+    requestRender();
+    return;
+  }
+
+  if (action === 'box-reveal-cancel') {
+    st.revealConfirm = false;
+    requestRender();
+    return;
+  }
+
+  if (action === 'box-reveal-confirm') {
+    st.revealConfirm = false;
+    st.revealed = true;
+    requestRender();
+    return;
+  }
+
+  if (action === 'box-reveal-hide') {
+    st.revealConfirm = false;
+    st.revealed = false;
+    requestRender();
+    return;
+  }
+
   if (action === 'box-role-next') {
+    st.revealed = false;
+    st.revealConfirm = false;
     if (st.roleCursor < st.players.length - 1) {
       st.roleCursor += 1;
     } else {
@@ -1058,15 +1166,38 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
     if (st.phase !== 'TABLE') return;
     ensureDrawPile(showToast);
     st.hand = st.drawPile.splice(0, 3);
-    st.cardsHidden = false;
+    st.cardsHidden = true;
+    st.revealConfirm = false;
+    st.revealed = false;
     st.selectedCardIdx = null;
     st.vetoRejectedThisHand = false;
     st.confirmReset = false;
     st.confirmHitlerWin = false;
     st.lastBanner = null;
+    st.phase = 'PRES_HANDOVER';
+    saveBoxState();
+    requestRender();
+    return;
+  }
+
+  if (action === 'box-pres-open') {
+    st.revealConfirm = false;
+    st.cardsHidden = false;
     st.phase = 'PRES_PICK';
     saveBoxState();
     requestRender();
+    return;
+  }
+
+  if (action === 'box-pres-cancel-draw') {
+    if (st.phase === 'PRES_HANDOVER' && st.hand.length === 3) {
+      st.drawPile.unshift(...st.hand);
+      st.hand = [];
+      st.revealConfirm = false;
+      st.phase = 'TABLE';
+      saveBoxState();
+      requestRender();
+    }
     return;
   }
 
@@ -1089,6 +1220,8 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
     st.discardPile.push(discarded);
     st.selectedCardIdx = null;
     st.cardsHidden = false;
+    st.revealConfirm = false;
+    st.revealed = false;
     st.phase = 'CHANC_HANDOVER';
     saveBoxState();
     requestRender();
@@ -1096,6 +1229,7 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
   }
 
   if (action === 'box-chanc-open') {
+    st.revealConfirm = false;
     st.selectedCardIdx = null;
     st.cardsHidden = false;
     st.phase = 'CHANC_PICK';
@@ -1168,6 +1302,7 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
 
   if (action === 'box-veto-reject') {
     st.vetoRejectedThisHand = true;
+    st.revealConfirm = false;
     st.phase = 'CHANC_HANDOVER';
     saveBoxState();
     requestRender();
@@ -1201,6 +1336,8 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
 
   if (action === 'box-open-peek') {
     ensureDrawPile(showToast);
+    st.revealed = false;
+    st.revealConfirm = false;
     st.phase = 'PEEK_OVERLAY';
     saveBoxState();
     requestRender();
@@ -1229,6 +1366,8 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
     if (!p || !p.alive || p.investigated) return;
     p.investigated = true;
     st.investTargetIdx = st.selectedPlayerIdx;
+    st.revealed = false;
+    st.revealConfirm = false;
     st.phase = 'INVEST_RESULT';
     saveBoxState();
     requestRender();
@@ -1239,6 +1378,8 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
     const p = st.players[st.selectedPlayerIdx];
     if (!p) return;
     st.investTargetIdx = st.selectedPlayerIdx;
+    st.revealed = false;
+    st.revealConfirm = false;
     st.phase = 'OWN_ROLE_RESULT';
     saveBoxState();
     requestRender();
@@ -1315,6 +1456,8 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
   if (action === 'box-to-table') {
     st.phase = 'TABLE';
     st.selectedCardIdx = null;
+    st.revealed = false;
+    st.revealConfirm = false;
     st.confirmExec = false;
     st.confirmRevealAll = false;
     saveBoxState();

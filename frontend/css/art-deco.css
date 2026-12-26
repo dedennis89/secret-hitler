@@ -2271,3 +2271,103 @@ details.collapsible summary::before {
 .screen > .btn-grid-2 .box-table-sec:hover {
   background: rgba(200, 160, 85, 0.16);
 }
+
+/* Mode-keuzeschakelaar op Home */
+.mode-switch {
+  display: grid;
+  grid-template-columns: 1fr 1fr;
+  gap: 0.45rem;
+  padding: 0.35rem;
+  border: 1.5px solid var(--noir-brass);
+  border-radius: 6px;
+  background: rgba(16, 11, 8, 0.78);
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.45);
+}
+
+.mode-switch-btn {
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  justify-content: center;
+  gap: 0.12rem;
+  padding: 0.6rem 0.45rem;
+  border: 1px solid transparent;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--noir-sand);
+  font-family: var(--font-crest);
+  font-size: 0.86rem;
+  font-weight: 700;
+  letter-spacing: 0.05em;
+  text-transform: uppercase;
+  cursor: pointer;
+}
+
+.mode-switch-btn.is-active {
+  background: linear-gradient(180deg, #e7c882 0%, #b3883b 100%);
+  color: #1a120c;
+  border-color: #f3daa0;
+  box-shadow: 0 2px 8px rgba(0, 0, 0, 0.35);
+}
+
+.mode-switch-sub {
+  font-family: var(--font-body);
+  font-size: 0.68rem;
+  font-weight: 600;
+  letter-spacing: 0.02em;
+  text-transform: none;
+  opacity: 0.86;
+}
+
+/* 2-staps bevestigingspoort & opengeklapt dossier (Tafel-modus) */
+.reveal-gate {
+  text-align: center;
+  padding: 1.2rem 1rem 1rem;
+  border: 2px solid var(--noir-brass);
+  border-radius: 6px;
+  background:
+    radial-gradient(circle at 50% 38%, rgba(200, 160, 85, 0.15), transparent 64%),
+    linear-gradient(180deg, #32221a 0%, #1c130e 100%);
+  box-shadow:
+    inset 0 0 0 1px rgba(230, 198, 126, 0.25),
+    0 12px 24px rgba(0, 0, 0, 0.45);
+}
+
+.reveal-gate.is-confirming {
+  border-color: var(--noir-brass-bright);
+  background: linear-gradient(180deg, #42251d 0%, #24130f 100%);
+}
+
+.reveal-gate .btn-primary {
+  background: linear-gradient(180deg, #e7c882 0%, #be9446 60%, #9b722b 100%);
+  color: #19120c;
+  border-color: #f3daa0;
+  font-family: var(--font-crest);
+  font-weight: 800;
+}
+
+.box-dark-ghost {
+  background: rgba(20, 14, 10, 0.6);
+  color: var(--noir-ivory);
+  border-color: var(--noir-brass);
+}
+
+.revealed-sheet {
+  padding: 1.15rem 1rem;
+  border: 2px solid var(--noir-brass-bright);
+  border-radius: 6px;
+  text-align: center;
+  box-shadow: 0 10px 22px rgba(0, 0, 0, 0.35);
+}
+
+.revealed-sheet.reveal-team-a {
+  background: linear-gradient(160deg, #326c82 0%, var(--noir-teal) 45%, var(--noir-teal-deep) 100%);
+  color: #f8f4ea;
+  border-color: #9ec4d1;
+}
+
+.revealed-sheet.reveal-team-b {
+  background: linear-gradient(160deg, #bc3f32 0%, var(--noir-crimson) 45%, var(--noir-crimson-deep) 100%);
+  color: #fff6f2;
+  border-color: #e4a199;
+}
