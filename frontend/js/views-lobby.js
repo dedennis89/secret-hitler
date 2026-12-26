@@ -171,7 +171,18 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
               </label>
               <label class="field">
                 Jouw naam
-                <input type="text" name="playerName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
+                            <input
+              type="text"
+              name="playerName"
+              maxlength="24"
+              autocomplete="off"
+              data-lpignore="true"
+              data-1p-ignore
+              data-bwignore="true"
+              data-form-type="other"
+              required
+              placeholder="..."
+            />
               </label>
               <button type="submit" class="btn btn-primary btn-full">Deelnemen</button>
             </form>
