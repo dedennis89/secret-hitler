@@ -191,6 +191,7 @@ export function getViewForPlayer(state, playerId = null) {
     isHost: p.id === state.hostId,
     hasVoted: state.phase === PHASES.VOTING ? Object.hasOwn(state.votes, p.id) : false,
     wasInvestigated: state.investigatedIds.includes(p.id),
+    investigatedById: state.investigatedBy?.[p.id] ?? null,
     ...(isGameOver ? { role: p.role, party: p.party } : {}),
   }));
 
@@ -254,7 +255,8 @@ export function getViewForPlayer(state, playerId = null) {
       drawPileCount: state.drawPile.length,
       discardPileCount: state.discardPile.length,
       reshuffledThisRound:
-        state.lastReshuffleAtRound !== null && state.lastReshuffleAtRound === state.roundNumber,
+        (state.reshuffleVisibleUntilRound ?? state.lastReshuffleAtRound) !== null &&
+        state.roundNumber <= (state.reshuffleVisibleUntilRound ?? state.lastReshuffleAtRound),
     },
     government: {
       presidentId: currentPresident?.id ?? null,

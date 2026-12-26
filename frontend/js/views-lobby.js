@@ -1,7 +1,7 @@
 import { artEmblemMain, artTokenIcon } from './art.js';
 import { escapeHtml, teamPlural } from './helpers.js';
 
-export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
+export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary = null }) {
   const prefillRoom = escapeHtml(ui.prefillRoom || '');
   const pinRequired = Boolean(serverConfig?.pinRequired);
   const homeMode = ui.homeMode === 'multi' ? 'multi' : 'box';
@@ -12,6 +12,8 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
         ? 'Opnieuw verbinden…'
         : 'Offline';
 
+  const hasSavedBox = Boolean(boxSummary?.hasGame);
+
   return `
     <main class="screen">
       <header class="brand-header">
@@ -20,7 +22,7 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
             ${
               homeMode === 'multi' || prefillRoom
                 ? `<span class="conn-dot conn-${connStatus}"></span><span>${connLabel}</span>`
-                : '<span>1 telefoon · op vertrouwen</span>'
+                : '<span>1 telefoon · offline klaar</span>'
             }
           </span>
           <span style="letter-spacing:0.08em;text-transform:uppercase;">Telefoon &amp; Tafel</span>
@@ -84,13 +86,66 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
       ${
         !prefillRoom && homeMode === 'box'
           ? `
-        <section class="card card-gold stack">
-          <span class="dossier-tag">Eenvoudige versie · Standaard</span>
-          <h2 style="margin:0;">Tafel-modus (digitale speldoos)</h2>
-          <p class="small muted" style="margin:0;">
-            Speel samen op <strong>één telefoon</strong> als back-up voor het bordspel. Beheert trekstapel, aflegstapel, bord en wetgeving met dubbele bevestiging voordat kaarten zichtbaar worden (optioneel inclusief rollen).
-          </p>
-          <button type="button" class="btn btn-primary btn-full" data-action="open-box-mode">Start Tafel-modus</button>
+        ${
+          hasSavedBox
+            ? `
+          <section class="card card-gold box-resume-card stack">
+            <div class="row-between">
+              <span class="dossier-tag" style="margin:0;">${boxSummary.isGameOver ? 'Vorige pot afgelopen' : 'Lopende pot opgeslagen'}</span>
+              <span class="badge badge-gold">Bord ${escapeHtml(boxSummary.boardType)}</span>
+            </div>
+            <h2 style="margin:0;">Hervat Tafel-modus</h2>
+            <div class="box-resume-stats">
+              <span class="badge badge-a">${boxSummary.enactedA}L / 5</span>
+              <span class="badge badge-b">${boxSummary.enactedB}F / 6</span>
+              <span class="badge badge-ink">Tracker ${boxSummary.electionTracker}/3</span>
+              <span class="badge badge-muted">Trek: ${boxSummary.drawCount}</span>
+            </div>
+            <p class="tiny muted" style="margin:0;">
+              Status: <strong>${escapeHtml(boxSummary.phaseLabel)}</strong>${boxSummary.useRoles ? ` · ${boxSummary.playerCount} rollen uitgedeeld` : ' · alleen kaarten &amp; bord'}.
+            </p>
+            <button type="button" class="btn btn-primary btn-full" data-action="open-box-mode">
+              ${boxSummary.isGameOver ? 'Bekijk eindstand' : 'Hervat lopende pot'}
+            </button>
+            ${
+              ui.confirmHomeNewBox
+                ? `
+              <div class="rule-banner danger stack" style="gap:0.45rem;">
+                <strong class="small">Weet je zeker dat je de opgeslagen pot wilt wissen?</strong>
+                <div class="btn-grid-2">
+                  <button type="button" class="btn btn-small btn-ghost" data-action="box-home-new-cancel">Annuleer</button>
+                  <button type="button" class="btn btn-small btn-danger" data-action="box-home-new-confirm">Ja, nieuw spel</button>
+                </div>
+              </div>
+            `
+                : `
+              <button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-home-new-ask">
+                Nieuw spel starten
+              </button>
+            `
+            }
+          </section>
+        `
+            : `
+          <section class="card card-gold stack">
+            <span class="dossier-tag">Eenvoudige versie · Standaard</span>
+            <h2 style="margin:0;">Tafel-modus (digitale speldoos)</h2>
+            <p class="small muted" style="margin:0;">
+              Speel samen op <strong>één telefoon</strong> als back-up voor het bordspel. Beheert stapels, bord en wetgeving met dubbele bevestiging voordat kaarten zichtbaar worden (optioneel inclusief rollen).
+            </p>
+            <button type="button" class="btn btn-primary btn-full" data-action="open-box-mode">Start Tafel-modus</button>
+          </section>
+        `
+        }
+
+        <section class="card home-rules-card stack" style="padding:0.9rem 1rem;">
+          <div class="row-between" style="gap:0.6rem;flex-wrap:wrap;">
+            <div style="min-width:0;flex:1;">
+              <strong class="small" style="font-family:var(--font-crest);letter-spacing:0.04em;">Spelregels &amp; uitlegmodus</strong>
+              <p class="tiny muted" style="margin:0.15rem 0 0;">Loop stap voor stap met visuele voorbeelden door het spel heen voor nieuwe spelers.</p>
+            </div>
+            <button type="button" class="btn btn-small btn-ghost" data-action="open-rules">Open regels</button>
+          </div>
         </section>
 
         <section class="card stack" style="padding:0.85rem 1rem;">
@@ -175,6 +230,13 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus }) {
               </form>
             </div>
           </details>
+        </section>
+
+        <section class="card home-rules-card stack" style="padding:0.85rem 1rem;">
+          <div class="row-between" style="gap:0.6rem;flex-wrap:wrap;">
+            <span class="small" style="font-weight:600;">Eerste keer spelen?</span>
+            <button type="button" class="btn btn-small btn-ghost" data-action="open-rules">Open spelregels</button>
+          </div>
         </section>
       `
       }
@@ -264,7 +326,10 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
           <span class="conn-dot conn-${connStatus}"></span>
           <span>${connLabel}</span>
         </span>
-        <button type="button" class="btn btn-small btn-ghost" data-action="leave-room">Verlaat kamer</button>
+        <div class="row" style="gap:0.35rem;">
+          <button type="button" class="btn btn-small btn-ghost box-icon-btn" data-action="open-cheatsheet" aria-label="Spiekbriefje spelregels">?</button>
+          <button type="button" class="btn btn-small btn-ghost" data-action="leave-room">Verlaat kamer</button>
+        </div>
       </div>
 
       <section class="card card-gold qr-wrap">

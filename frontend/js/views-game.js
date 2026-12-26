@@ -1,4 +1,5 @@
 import { artPolicyEmblem, artPowerIcon, artTokenIcon, artWaxSeal } from './art.js';
+import { isHapticsEnabled, isSoundEnabled } from './feedback.js';
 import {
   escapeHtml,
   getPlayerName,
@@ -10,7 +11,9 @@ import {
   teamName,
   teamPlural,
 } from './helpers.js';
+import { renderTimerTrigger, renderTimerWidget } from './timer.js';
 import { renderRecapSection } from './views-recap.js';
+import { getEventHelp } from './views-rules.js';
 
 function isPlayersTurn(state) {
   const me = state.me;
@@ -34,6 +37,18 @@ function isPlayersTurn(state) {
     return isPres;
   }
   return false;
+}
+
+function renderInlineHelp(helpKey, theme, label = 'Wat betekent dit?') {
+  if (!helpKey) return '';
+  const help = getEventHelp(helpKey, theme);
+  if (!help?.body) return '';
+  return `
+    <details class="collapsible box-help-details">
+      <summary>${escapeHtml(label)}</summary>
+      <p class="tiny muted" style="margin:0.35rem 0 0;">${escapeHtml(help.body)}</p>
+    </details>
+  `;
 }
 
 function renderHoldCard({
@@ -166,19 +181,29 @@ function renderContextualBanners(state, theme) {
     items.push(`<div class="rule-banner danger">${escapeHtml(rules.executedPlayer || 'Je bent uitgeschakeld.')}</div>`);
   }
   if (state.board.dangerZone && state.phase !== 'GAME_OVER') {
-    items.push(`<div class="rule-banner danger">${escapeHtml(rules.dangerZone || '')}</div>`);
+    items.push(
+      `<div class="rule-banner danger">${escapeHtml(rules.dangerZone || '')}${renderInlineHelp('DANGER_ZONE', theme, 'Meer uitleg')}</div>`
+    );
   }
   if (state.board.vetoUnlocked && state.phase !== 'GAME_OVER') {
-    items.push(`<div class="rule-banner info">${escapeHtml(rules.vetoUnlocked || '')}</div>`);
+    items.push(
+      `<div class="rule-banner info">${escapeHtml(rules.vetoUnlocked || '')}${renderInlineHelp('VETO_UNLOCKED', theme, 'Hoe werkt Veto?')}</div>`
+    );
   }
   if (state.board.electionTracker === 2 && state.phase !== 'GAME_OVER') {
-    items.push(`<div class="rule-banner danger">${escapeHtml(rules.chaosWarning || '')}</div>`);
+    items.push(
+      `<div class="rule-banner danger">${escapeHtml(rules.chaosWarning || '')}${renderInlineHelp('CHAOS', theme, 'Wat doet Chaos?')}</div>`
+    );
   }
   if (aliveCount === 5 && state.phase === 'NOMINATION') {
-    items.push(`<div class="rule-banner info">${escapeHtml(rules.fivePlayerTermLimit || '')}</div>`);
+    items.push(
+      `<div class="rule-banner info">${escapeHtml(rules.fivePlayerTermLimit || '')}${renderInlineHelp('FIVE_PLAYER_RULE', theme, 'Uitleg 5-spelersregel')}</div>`
+    );
   }
   if (state.board.reshuffledThisRound && state.phase !== 'GAME_OVER') {
-    items.push(`<div class="rule-banner">${escapeHtml(rules.reshuffleHint || '')}</div>`);
+    items.push(
+      `<div class="rule-banner info box-reshuffle-banner"><strong>Trekstapel opnieuw geschud (&lt; 3 kaarten over)</strong>${renderInlineHelp('RESHUFFLE', theme, 'Hoe werkt opnieuw schudden?')}</div>`
+    );
   }
   return items.join('');
 }
@@ -206,7 +231,10 @@ function renderBoardsCard(state, theme) {
   }).join('');
 
   const dots = [1, 2, 3]
-    .map((n) => `<span class="tracker-dot ${n <= state.board.electionTracker ? 'is-active' : ''} ${n === 3 ? 'is-chaos' : ''}">${n}</span>`)
+    .map(
+      (n) =>
+        `<span class="tracker-dot ${n <= state.board.electionTracker ? 'is-active' : ''} ${n === 3 ? 'is-chaos' : ''}">${n}</span>`
+    )
     .join('');
 
   return `
@@ -228,9 +256,9 @@ function renderBoardsCard(state, theme) {
       </div>
 
       <div class="row-between" style="padding-top:0.35rem;border-top:1px solid #c6ae82;">
-        <div class="row">
+        <div class="row" style="gap:0.5rem;">
           <span class="tiny muted" style="font-weight:700;text-transform:uppercase;">Tracker</span>
-          <div class="tracker-dots">${dots}</div>
+          <div class="tracker-rail" style="margin-top:0;">${dots}</div>
         </div>
         <div class="tiny muted" style="font-weight:600;">
           Trek: <strong>${state.board.drawPileCount}</strong> · Afleg: <strong>${state.board.discardPileCount}</strong>
@@ -305,7 +333,11 @@ function renderActionView({ state, theme, ui }) {
             <span class="gov-seat-name">${escapeHtml(presName)}</span>
           </div>
           <p class="small muted" style="margin:0;">${escapeHtml(presName)} kiest nu een ${escapeHtml(posChanc)}kandidaat.</p>
-          ${state.government.isSpecialElection ? '<div class="rule-banner info" style="text-align:left;">Speciale verkiezing actief. Hierna gaat de normale volgorde weer verder.</div>' : ''}
+          ${
+            state.government.isSpecialElection
+              ? `<div class="rule-banner info" style="text-align:left;">Speciale verkiezing actief. Hierna gaat de normale volgorde weer verder.${renderInlineHelp('SPECIAL_ELECTION', theme, 'Meer uitleg')}</div>`
+              : ''
+          }
         </section>
       `;
     }
@@ -417,7 +449,11 @@ function renderActionView({ state, theme, ui }) {
           <span class="badge badge-ink">${res?.jaCount ?? 0} ${escapeHtml(votesLabel.JA)} · ${res?.neinCount ?? 0} ${escapeHtml(votesLabel.NEIN)}</span>
         </div>
         ${renderGovTicket(presName, chancName, posPres, posChanc)}
-        ${!passed ? '<div class="rule-banner danger">Verkiezing afgewezen — Election Tracker gaat +1.</div>' : ''}
+        ${
+          !passed
+            ? `<div class="rule-banner danger">Verkiezing afgewezen — Election Tracker gaat +1.${renderInlineHelp('CHAOS', theme, 'Wat gebeurt er bij 3/3?')}</div>`
+            : ''
+        }
         <div class="ballot-grid">${voteRows}</div>
         ${
           isPres || isHost
@@ -435,7 +471,7 @@ function renderActionView({ state, theme, ui }) {
         <span class="dossier-tag">Wetgeving · ${escapeHtml(posPres)}</span>
         ${
           state.government.verifiedNotLeader
-            ? `<div class="rule-banner info">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}</div>`
+            ? `<div class="rule-banner info">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}${renderInlineHelp('VERIFIED_NOT_LEADER', theme, 'Waarom zeker?')}</div>`
             : ''
         }
         ${
@@ -481,7 +517,7 @@ function renderActionView({ state, theme, ui }) {
         <span class="dossier-tag">Wetgeving · ${escapeHtml(posChanc)}</span>
         ${
           state.government.verifiedNotLeader
-            ? `<div class="rule-banner info">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}</div>`
+            ? `<div class="rule-banner info">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}${renderInlineHelp('VERIFIED_NOT_LEADER', theme, 'Waarom zeker?')}</div>`
             : ''
         }
         ${
@@ -524,18 +560,35 @@ function renderActionView({ state, theme, ui }) {
   }
 
   if (phase === 'VETO_RESPONSE') {
+    const confirmApprove = ui.confirmVetoResp === 'approve';
+    const confirmReject = ui.confirmVetoResp === 'reject';
     return `
       <section class="card card-warn stack center">
         <span class="dossier-tag" style="align-self:center;">Vetorecht</span>
         <div><span class="stamp stamp-gold stamp-slam">Veto aangevraagd</span></div>
         <p class="small" style="margin:0;">Gaat ${escapeHtml(presName)} akkoord? Dan gaan beide decreten weg en stijgt de Election Tracker met 1. Bij weigering moet ${escapeHtml(chancName)} alsnog een wet doorvoeren.</p>
         ${
+          state.board.electionTracker === 2
+            ? '<div class="rule-banner danger" style="text-align:left;">Let op: tracker staat op 2 — akkoord gaan triggert direct <strong>Chaos</strong>!</div>'
+            : ''
+        }
+        ${renderInlineHelp('VETO_UNLOCKED', theme, 'Hoe werkt het vetorecht?')}
+        ${
           isPres
             ? `
               <div class="btn-grid-2">
-                <button type="button" class="btn btn-danger" data-action="respond-veto" data-approved="true">Akkoord (Veto)</button>
-                <button type="button" class="btn btn-primary" data-action="respond-veto" data-approved="false">Weiger veto</button>
+                <button type="button" class="btn btn-danger" data-action="respond-veto" data-approved="true">
+                  ${confirmApprove ? 'Bevestig: Akkoord (Veto)' : 'Akkoord (Veto)'}
+                </button>
+                <button type="button" class="btn btn-primary" data-action="respond-veto" data-approved="false">
+                  ${confirmReject ? 'Bevestig: Weiger veto' : 'Weiger veto'}
+                </button>
               </div>
+              ${
+                confirmApprove || confirmReject
+                  ? '<p class="tiny muted" style="margin:0;">Tik nogmaals op je keuze om te bevestigen.</p>'
+                  : ''
+              }
             `
             : `<p class="tiny muted" style="margin:0;">Wachten op reactie van ${escapeHtml(presName)}…</p>`
         }
@@ -549,7 +602,7 @@ function renderActionView({ state, theme, ui }) {
     return `
       <section class="card card-team-b stack">
         ${renderPowerHeader('INVESTIGATE', info.title || 'Onderzoek loyaliteit')}
-        <div class="rule-banner">${escapeHtml(info.ruleText || '')}</div>
+        <div class="rule-banner">${escapeHtml(info.ruleText || '')}${renderInlineHelp('INVESTIGATE', theme, 'Meer uitleg')}</div>
         ${
           isPres
             ? `
@@ -568,8 +621,19 @@ function renderActionView({ state, theme, ui }) {
                   .join('')}
               </div>
               <button type="button" class="btn btn-primary btn-full" data-action="confirm-investigate" ${ui.selectedTarget ? '' : 'disabled'}>
-                ${ui.selectedTarget ? `Onderzoek ${escapeHtml(getPlayerName(state, ui.selectedTarget))}` : 'Selecteer een speler'}
+                ${
+                  ui.selectedTarget
+                    ? ui.confirmInvestigate
+                      ? `Bevestig onderzoek van ${escapeHtml(getPlayerName(state, ui.selectedTarget))}`
+                      : `Onderzoek ${escapeHtml(getPlayerName(state, ui.selectedTarget))}`
+                    : 'Selecteer een speler'
+                }
               </button>
+              ${
+                ui.confirmInvestigate
+                  ? '<p class="tiny muted center" style="margin:0;">Iedere speler mag maar 1× onderzocht worden — tik nogmaals om te bevestigen.</p>'
+                  : ''
+              }
             `
             : `<p class="small muted" style="margin:0;">${escapeHtml(presName)} kiest een speler om privé te onderzoeken…</p>`
         }
@@ -621,7 +685,7 @@ function renderActionView({ state, theme, ui }) {
     return `
       <section class="card card-team-b stack">
         ${renderPowerHeader('PEEK', info.title || 'Beleid spieken')}
-        <div class="rule-banner">${escapeHtml(info.ruleText || '')}</div>
+        <div class="rule-banner">${escapeHtml(info.ruleText || '')}${renderInlineHelp('PEEK', theme, 'Meer uitleg')}</div>
         ${
           isPres && Array.isArray(peek)
             ? renderHoldCard({
@@ -659,7 +723,7 @@ function renderActionView({ state, theme, ui }) {
     return `
       <section class="card card-team-b stack">
         ${renderPowerHeader('SPECIAL_ELECTION', info.title || 'Speciale verkiezing')}
-        <div class="rule-banner">${escapeHtml(info.ruleText || '')}</div>
+        <div class="rule-banner">${escapeHtml(info.ruleText || '')}${renderInlineHelp('SPECIAL_ELECTION', theme, 'Meer uitleg')}</div>
         ${
           isPres
             ? `
@@ -691,7 +755,7 @@ function renderActionView({ state, theme, ui }) {
     return `
       <section class="card card-danger stack">
         ${renderPowerHeader('EXECUTION', info.title || 'Executie', 'is-danger')}
-        <div class="rule-banner danger">${escapeHtml(info.ruleText || '')}</div>
+        <div class="rule-banner danger">${escapeHtml(info.ruleText || '')}${renderInlineHelp('EXECUTION', theme, 'Wat gebeurt er als je Hitler neerschiet?')}</div>
         ${
           isPres
             ? `
@@ -735,6 +799,8 @@ function renderBoardAndLogTab({ state, theme, ui }) {
   const isHost = Boolean(state.me?.isHost);
   const presId = state.government.presidentId;
   const chancId = state.government.chancellorId;
+  const soundOn = isSoundEnabled();
+  const hapticsOn = isHapticsEnabled();
 
   const roster = state.players
     .map((p, idx) => {
@@ -747,7 +813,14 @@ function renderBoardAndLogTab({ state, theme, ui }) {
       }
       if (p.id === state.government.lastElectedPresidentId) badges.push('<span class="badge badge-muted">Ex-P</span>');
       if (p.id === state.government.lastElectedChancellorId) badges.push('<span class="badge badge-muted">Ex-K</span>');
-      if (p.wasInvestigated) badges.push('<span class="badge badge-b">Onderzocht</span>');
+      if (p.wasInvestigated) {
+        const byName = p.investigatedById ? getPlayerName(state, p.investigatedById) : '';
+        const invLabel =
+          byName && byName !== 'Onbekend'
+            ? `Onderzocht door ${byName}`
+            : 'Onderzocht';
+        badges.push(`<span class="badge badge-b">${escapeHtml(invLabel)}</span>`);
+      }
       if (!p.alive) badges.push(`<span class="badge badge-muted">${artTokenIcon('dead')} Dood</span>`);
       const codeObj = ui.reconnectCodes?.[p.id];
       return `
@@ -806,11 +879,26 @@ function renderBoardAndLogTab({ state, theme, ui }) {
     .join('');
 
   return `
+    ${
+      state.board.reshuffledThisRound && state.phase !== 'GAME_OVER'
+        ? `<div class="rule-banner info box-reshuffle-banner"><strong>Trekstapel opnieuw geschud (&lt; 3 kaarten over)</strong>${renderInlineHelp('RESHUFFLE', theme, 'Hoe werkt opnieuw schudden?')}</div>`
+        : ''
+    }
+
     ${renderBoardsCard(state, theme)}
 
     <section class="card stack">
       <h3>Spelers aan tafel</h3>
       <ul class="player-list">${roster}</ul>
+      <div class="deco-divider">Geluid &amp; trillen (dit toestel)</div>
+      <div class="box-settings-row">
+        <button type="button" class="btn btn-small ${soundOn ? 'btn-primary' : 'btn-ghost'}" data-action="toggle-sound">
+          Geluid: ${soundOn ? 'Aan' : 'Uit'}
+        </button>
+        <button type="button" class="btn btn-small ${hapticsOn ? 'btn-primary' : 'btn-ghost'}" data-action="toggle-haptics">
+          Trillen: ${hapticsOn ? 'Aan' : 'Uit'}
+        </button>
+      </div>
       ${
         isHost && state.phase !== 'GAME_OVER'
           ? `
@@ -909,6 +997,7 @@ function navIconSvg(kind) {
 export function renderGameShell({ state, theme, ui, connStatus }) {
   const tab = ui.tab || 'action';
   const myTurn = isPlayersTurn(state);
+  const showTimer = state.phase !== 'GAME_OVER';
   const banners = renderContextualBanners(state, theme);
   const bodyHtml =
     tab === 'board'
@@ -921,21 +1010,26 @@ export function renderGameShell({ state, theme, ui, connStatus }) {
     <div class="game-shell">
       <header class="top-bar">
         <div class="top-bar-inner">
-          <div class="row-between tiny">
-            <span class="row">
+          <div class="row-between tiny" style="gap:0.4rem;">
+            <span class="row" style="min-width:0;">
               <span class="conn-dot conn-${connStatus}"></span>
               <strong class="mono">${escapeHtml(state.roomCode)}</strong>
-              ${state.me ? `<span>· ${escapeHtml(state.me.name)}</span>` : ''}
+              ${state.me ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">· ${escapeHtml(state.me.name)}</span>` : ''}
             </span>
-            <span style="opacity:0.85;">Ronde ${state.roundNumber} · Stapel: ${state.board.drawPileCount}</span>
+            <span class="row" style="gap:0.28rem;flex-shrink:0;">
+              ${showTimer ? renderTimerTrigger() : ''}
+              <button type="button" class="btn btn-small btn-ghost box-icon-btn" data-action="open-cheatsheet" aria-label="Spiekbriefje spelregels" title="Spiekbriefje">?</button>
+            </span>
           </div>
-          <div class="status-strip">
+          <div class="row-between status-strip" style="gap:0.45rem;">
             ${renderTopPips(state)}
+            <span class="tiny" style="color:var(--noir-sand);white-space:nowrap;">R${state.roundNumber} · Stapel: ${state.board.drawPileCount}</span>
           </div>
         </div>
       </header>
 
       <main class="game-content">
+        ${showTimer ? renderTimerWidget({ compact: true, showSyncNote: true }) : ''}
         ${bodyHtml}
         <footer class="license-footer">${escapeHtml(theme?.licenseCredit || '')}</footer>
       </main>

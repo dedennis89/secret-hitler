@@ -8,70 +8,19 @@ import {
   powerTitle,
   teamPlural,
 } from './helpers.js';
+import { renderTimerTrigger, renderTimerWidget } from './timer.js';
 import { renderRecapSection } from './views-recap.js';
+import { getEventHelp } from './views-rules.js';
 
-let boardAudioCtx = null;
-
-export function unlockBoardAudio() {
-  const AudioCtx = window.AudioContext || window.webkitAudioContext;
-  if (!AudioCtx) return null;
-  if (!boardAudioCtx) {
-    boardAudioCtx = new AudioCtx();
-  }
-  if (boardAudioCtx.state === 'suspended') {
-    boardAudioCtx.resume().catch(() => {});
-  }
-  return boardAudioCtx;
-}
-
-function playTone(freq, startOffset, duration, type = 'triangle', gainPeak = 0.09) {
-  const ctx = unlockBoardAudio();
-  if (!ctx) return;
-  const now = ctx.currentTime + startOffset;
-  const osc = ctx.createOscillator();
-  const gain = ctx.createGain();
-  osc.type = type;
-  osc.frequency.setValueAtTime(freq, now);
-  gain.gain.setValueAtTime(0.0001, now);
-  gain.gain.exponentialRampToValueAtTime(gainPeak, now + 0.015);
-  gain.gain.exponentialRampToValueAtTime(0.0001, now + duration);
-  osc.connect(gain);
-  gain.connect(ctx.destination);
-  osc.start(now);
-  osc.stop(now + duration + 0.02);
-}
-
-export function playBoardCue(cue) {
-  try {
-    if (cue === 'unlock') {
-      playTone(520, 0, 0.08, 'sine', 0.05);
-    } else if (cue === 'vote_pass') {
-      playTone(392, 0, 0.14, 'triangle', 0.08);
-      playTone(523.25, 0.1, 0.22, 'triangle', 0.08);
-    } else if (cue === 'vote_fail') {
-      playTone(185, 0, 0.18, 'sawtooth', 0.05);
-      playTone(145, 0.1, 0.24, 'triangle', 0.07);
-    } else if (cue === 'policy_a') {
-      playTone(440, 0, 0.18, 'triangle', 0.09);
-      playTone(659.25, 0.12, 0.3, 'triangle', 0.09);
-    } else if (cue === 'policy_b') {
-      playTone(130.8, 0, 0.28, 'sawtooth', 0.06);
-      playTone(98, 0.05, 0.36, 'triangle', 0.1);
-    } else if (cue === 'danger') {
-      playTone(110, 0, 0.38, 'sawtooth', 0.08);
-      playTone(103.8, 0.28, 0.45, 'triangle', 0.1);
-    } else if (cue === 'game_over_a') {
-      playTone(392, 0, 0.18, 'triangle', 0.09);
-      playTone(493.88, 0.14, 0.18, 'triangle', 0.09);
-      playTone(587.33, 0.28, 0.42, 'triangle', 0.1);
-    } else if (cue === 'game_over_b') {
-      playTone(196, 0, 0.24, 'sawtooth', 0.07);
-      playTone(155.56, 0.18, 0.28, 'sawtooth', 0.07);
-      playTone(130.81, 0.36, 0.5, 'triangle', 0.1);
-    }
-  } catch {
-    // Audiobeperking van browser negeren.
-  }
+function renderInlineHelp(helpKey, theme, label = 'Uitleg') {
+  const help = getEventHelp(helpKey, theme);
+  if (!help?.body) return '';
+  return `
+    <details class="collapsible box-help-details">
+      <summary>${escapeHtml(label)}</summary>
+      <p class="tiny muted" style="margin:0.35rem 0 0;">${escapeHtml(help.body)}</p>
+    </details>
+  `;
 }
 
 function renderPolicyBoards(state, theme) {
@@ -235,7 +184,14 @@ function renderTableRing(state, theme) {
       if (isChanc) badges.push(`<span class="ring-badge ring-badge-chanc">${artTokenIcon('chancellor')} Kans</span>`);
       if (p.id === state.government.lastElectedPresidentId) badges.push('<span class="ring-badge ring-badge-exp">Ex-P</span>');
       if (p.id === state.government.lastElectedChancellorId) badges.push('<span class="ring-badge ring-badge-exp">Ex-K</span>');
-      if (p.wasInvestigated) badges.push('<span class="ring-badge ring-badge-inv">Onderz.</span>');
+      if (p.wasInvestigated) {
+        const byName = p.investigatedById ? getPlayerName(state, p.investigatedById) : '';
+        const hasBy = byName && byName !== 'Onbekend';
+        const tip = hasBy ? `Onderzocht door ${byName}` : 'Onderzocht';
+        badges.push(
+          `<span class="ring-badge ring-badge-inv" title="${escapeHtml(tip)}">${hasBy ? `Ond. ${escapeHtml(byName)}` : 'Onderz.'}</span>`
+        );
+      }
       if (!p.alive) badges.push(`<span class="ring-badge ring-badge-dead">${artTokenIcon('dead')} Dood</span>`);
 
       if (state.phase === 'NIGHT_REVEAL') {
@@ -530,7 +486,9 @@ function renderRuleStrip(state, theme) {
     out.push(`<div class="rule-banner info">${escapeHtml(rules.fivePlayerTermLimit || '')}</div>`);
   }
   if (state.board.reshuffledThisRound && state.phase !== 'GAME_OVER') {
-    out.push(`<div class="rule-banner">${escapeHtml(rules.reshuffleHint || '')}</div>`);
+    out.push(
+      `<div class="rule-banner info box-reshuffle-banner"><strong>Trekstapel opnieuw geschud (&lt; 3 kaarten over)</strong>${renderInlineHelp('RESHUFFLE', theme, 'Hoe werkt opnieuw schudden?')}</div>`
+    );
   }
   return out.join('');
 }
@@ -549,7 +507,14 @@ function renderRosterListCard(state, theme) {
       }
       if (p.id === state.government.lastElectedPresidentId) badges.push('<span class="badge badge-muted">Ex-P</span>');
       if (p.id === state.government.lastElectedChancellorId) badges.push('<span class="badge badge-muted">Ex-K</span>');
-      if (p.wasInvestigated) badges.push('<span class="badge badge-b">Onderzocht</span>');
+      if (p.wasInvestigated) {
+        const byName = p.investigatedById ? getPlayerName(state, p.investigatedById) : '';
+        const invLabel =
+          byName && byName !== 'Onbekend'
+            ? `Onderzocht door ${byName}`
+            : 'Onderzocht';
+        badges.push(`<span class="badge badge-b">${escapeHtml(invLabel)}</span>`);
+      }
       if (!p.alive) badges.push(`<span class="badge badge-muted">${artTokenIcon('dead')} Dood</span>`);
       return `
         <li class="player-item ${p.alive ? '' : 'is-dead'}">
@@ -608,6 +573,7 @@ function renderRecentLogCard(state, theme) {
 
 export function renderBoardView({ state, theme, ui, connStatus }) {
   const boardLayout = ui.boardLayout === 'list' ? 'list' : 'ring';
+  const showTimer = state.phase !== 'LOBBY' && state.phase !== 'GAME_OVER';
   const connLabel =
     connStatus === 'online' ? 'Live' : connStatus === 'reconnecting' ? 'Herverbinden…' : 'Offline';
 
@@ -635,6 +601,8 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
               data-layout="list"
             >Lijst</button>
           </div>
+          ${showTimer ? renderTimerTrigger() : ''}
+          <button type="button" class="btn btn-small btn-ghost box-icon-btn" data-action="open-cheatsheet" aria-label="Spiekbriefje spelregels" title="Spiekbriefje">?</button>
           <button type="button" class="btn btn-small btn-ghost" data-action="toggle-board-sound">
             ${ui.boardSound ? 'Geluid: Aan' : 'Geluid: Uit'}
           </button>
@@ -647,6 +615,8 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
         </div>
       </header>
 
+      ${showTimer ? renderTimerWidget({ compact: false, showSyncNote: true }) : ''}
+
       ${
         state.phase === 'GAME_OVER'
           ? renderRecapSection({ state, theme, isHost: false, showRematch: false })
@@ -655,12 +625,12 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
           ${renderRuleStrip(state, theme)}
           <div class="board-ring-grid">
             ${renderTableRing(state, theme)}
-            <div class="stack" style="gap:0.95rem;">
+            <div class="stack" style="gap:0.9rem;">
               ${renderStageCard(state, theme, 'ring')}
               ${state.phase !== 'LOBBY' ? renderRecentLogCard(state, theme) : ''}
             </div>
           </div>
-          ${state.phase !== 'LOBBY' ? `<div class="stack" style="gap:0.95rem;">${renderPolicyBoards(state, theme)}</div>` : ''}
+          ${state.phase !== 'LOBBY' ? `<div class="stack" style="gap:0.9rem;">${renderPolicyBoards(state, theme)}</div>` : ''}
         `
             : `
           <div class="board-layout">

@@ -336,3 +336,31 @@ test('Peek toont bovenste 3 kaarten alleen aan President', () => {
   acknowledgePeek(state, 'p0');
   assert.equal(state.phase, PHASES.NOMINATION);
 });
+
+test('Reshuffle-badge blijft zichtbaar in de volgende ronde en investigatedBy wordt publiek getoond', () => {
+  const state = startAndSkipReveal(7, { startIdx: 0 });
+  state.enacted.TEAM_B = 1; // 2e F op bord 7-8 triggert INVESTIGATE
+  state.drawPile = ['TEAM_B', 'TEAM_B', 'TEAM_B', 'TEAM_A']; // 1 over na trekken -> reshuffle!
+  state.discardPile = ['TEAM_A', 'TEAM_A', 'TEAM_B'];
+
+  nominateChancellor(state, 'p0', 'p4');
+  voteAll(state, {});
+  advanceFromVoteReveal(state, 'p0', { rng: fixedRng() });
+  presidentDiscard(state, 'p0', 0);
+  chancellorEnact(state, 'p4', 0, { rng: fixedRng() });
+
+  // Tijdens EXEC_INVESTIGATE in ronde 1 moet de reshuffle-badge zichtbaar zijn
+  assert.equal(state.phase, PHASES.EXEC_INVESTIGATE);
+  assert.equal(getViewForPlayer(state, null).board.reshuffledThisRound, true);
+
+  executeInvestigate(state, 'p0', 'p2');
+  acknowledgeInvestigate(state, 'p0');
+
+  // Ook aan het begin van ronde 2 moet de reshuffle-badge zichtbaar blijven
+  assert.equal(state.roundNumber, 2);
+  const r2View = getViewForPlayer(state, 'p3');
+  assert.equal(r2View.board.reshuffledThisRound, true);
+  assert.equal(r2View.players[2].wasInvestigated, true);
+  assert.equal(r2View.players[2].investigatedById, 'p0');
+  assert.equal(r2View.private.investigation, null);
+});

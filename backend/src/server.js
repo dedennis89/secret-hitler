@@ -1,3 +1,4 @@
+import { createHash } from 'node:crypto';
 import { createServer } from 'node:http';
 import { existsSync, readFileSync, readdirSync } from 'node:fs';
 import path from 'node:path';
@@ -41,6 +42,30 @@ const FRONTEND_DIR = path.join(ROOT_DIR, 'frontend');
 const config = loadConfig();
 const store = createRoomStore(config);
 
+function collectFiles(dir, out = []) {
+  if (!existsSync(dir)) return out;
+  for (const entry of readdirSync(dir, { withFileTypes: true })) {
+    if (entry.name.startsWith('.')) continue;
+    const full = path.join(dir, entry.name);
+    if (entry.isDirectory()) collectFiles(full, out);
+    else if (entry.isFile()) out.push(full);
+  }
+  return out;
+}
+
+function computeAssetVersion() {
+  const hash = createHash('sha256');
+  const files = [...collectFiles(FRONTEND_DIR), ...collectFiles(THEMES_DIR)].sort();
+  if (files.length === 0) return Date.now().toString(36);
+  for (const file of files) {
+    hash.update(path.relative(ROOT_DIR, file));
+    hash.update(readFileSync(file));
+  }
+  return hash.digest('hex').slice(0, 12);
+}
+
+const ASSET_VERSION = computeAssetVersion();
+
 function loadThemes() {
   const map = new Map();
   if (!existsSync(THEMES_DIR)) return map;
@@ -73,19 +98,23 @@ app.get('/health', (_req, res) => {
   res.json({
     ok: true,
     uptimeSec: Math.round((Date.now() - startedAt) / 1000),
+    assetVersion: ASSET_VERSION,
     ...store.getStats(),
   });
 });
 
 app.get('/api/config', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.json({
     pinRequired: Boolean(config.hostPin),
+    assetVersion: ASSET_VERSION,
     defaultTheme: themes.has(config.defaultTheme) ? config.defaultTheme : 'classic',
     themes: Array.from(themes.values()).map((t) => ({ id: t.id, name: t.name })),
   });
 });
 
 app.get('/api/themes', (_req, res) => {
+  res.setHeader('Cache-Control', 'no-cache');
   res.json(Array.from(themes.values()).map((t) => ({ id: t.id, name: t.name })));
 });
 
@@ -95,6 +124,7 @@ app.get('/api/themes/:id', (req, res) => {
     res.status(404).json({ error: 'Thema niet gevonden.' });
     return;
   }
+  res.setHeader('Cache-Control', 'no-cache');
   res.json(theme);
 });
 
@@ -143,21 +173,55 @@ app.get('/api/rooms/:code/qr.svg', async (req, res) => {
   }
 });
 
-if (existsSync(FRONTEND_DIR)) {
-  app.use(express.static(FRONTEND_DIR));
+function sendIndex(res) {
+  const indexPath = path.join(FRONTEND_DIR, 'index.html');
+  if (!existsSync(indexPath)) {
+    res.status(200).json({ ok: true, message: 'Secret Hitler backend draait (frontend ontbreekt).' });
+    return;
+  }
+  const html = readFileSync(indexPath, 'utf8').replaceAll('__ASSET_VERSION__', ASSET_VERSION);
+  res.setHeader('Cache-Control', 'no-cache');
+  res.type('text/html').send(html);
 }
 
-// SPA-fallback (werkt in zowel Express 4 als 5 zonder wildcard-syntaxissues).
+// Service Worker met automatische cache-versie (altijd vers ophalen).
+app.get('/sw.js', (_req, res) => {
+  const swPath = path.join(FRONTEND_DIR, 'sw.js');
+  if (!existsSync(swPath)) {
+    res.status(404).end();
+    return;
+  }
+  const script = readFileSync(swPath, 'utf8').replaceAll('__ASSET_VERSION__', ASSET_VERSION);
+  res.setHeader('Cache-Control', 'no-store');
+  res.type('application/javascript').send(script);
+});
+
+app.get(['/', '/index.html'], (_req, res) => {
+  sendIndex(res);
+});
+
+if (existsSync(FRONTEND_DIR)) {
+  app.use(
+    express.static(FRONTEND_DIR, {
+      etag: true,
+      index: false,
+      setHeaders: (res, filePath) => {
+        const ext = path.extname(filePath).toLowerCase();
+        if (ext === '.html' || ext === '.js' || ext === '.css' || ext === '.json' || ext === '.svg') {
+          res.setHeader('Cache-Control', 'no-cache');
+        }
+      },
+    })
+  );
+}
+
+// SPA-fallback voor routes zonder bestandsextensie (/doos, /regels, /board/ABCDE).
 app.use((req, res, next) => {
   if (req.method !== 'GET') return next();
   if (req.path.startsWith('/api/') || req.path.startsWith('/socket.io/')) return next();
+  if (path.extname(req.path)) return next();
 
-  const indexPath = path.join(FRONTEND_DIR, 'index.html');
-  if (existsSync(indexPath)) {
-    res.sendFile(indexPath);
-    return;
-  }
-  res.status(200).json({ ok: true, message: 'Secret Hitler backend draait (frontend volgt in Fase 3).' });
+  sendIndex(res);
 });
 
 const httpServer = createServer(app);
@@ -166,6 +230,62 @@ const io = new Server(httpServer, {
   pingTimeout: 25000,
   maxHttpBufferSize: 16 * 1024,
 });
+
+const TIMER_DEFAULT_MS = 60_000;
+const TIMER_MAX_MS = 10 * 60_000;
+
+function getRoomTimer(room) {
+  if (!room.timer) {
+    room.timer = {
+      durationMs: TIMER_DEFAULT_MS,
+      remainingMs: TIMER_DEFAULT_MS,
+      running: false,
+      endsAt: null,
+    };
+  }
+  return room.timer;
+}
+
+function getTimerPayload(room) {
+  const t = getRoomTimer(room);
+  const now = Date.now();
+  let remainingMs = t.remainingMs;
+  let running = t.running;
+  let endsAt = t.endsAt;
+
+  if (running && endsAt !== null) {
+    remainingMs = Math.max(0, endsAt - now);
+    if (remainingMs <= 0) {
+      t.running = false;
+      t.endsAt = null;
+      t.remainingMs = 0;
+      running = false;
+      endsAt = null;
+    }
+  }
+
+  return {
+    durationMs: t.durationMs,
+    remainingMs,
+    running,
+    endsAt,
+    serverNow: now,
+  };
+}
+
+function broadcastTimer(room) {
+  io.to(room.roomCode).emit('timer:state', getTimerPayload(room));
+}
+
+function resetRoomTimer(room) {
+  room.timer = {
+    durationMs: TIMER_DEFAULT_MS,
+    remainingMs: TIMER_DEFAULT_MS,
+    running: false,
+    endsAt: null,
+  };
+  broadcastTimer(room);
+}
 
 function getClientIp(socket) {
   if (config.trustProxy) {
@@ -207,6 +327,12 @@ function displaceOldSocket(oldSocketId, roomCode, eventName) {
 }
 
 function broadcastRoom(room) {
+  if (room.state.phase === PHASES.GAME_OVER && room.timer?.running) {
+    room.timer.running = false;
+    room.timer.endsAt = null;
+    room.timer.remainingMs = 0;
+    broadcastTimer(room);
+  }
   const socketIds = io.sockets.adapter.rooms.get(room.roomCode);
   if (!socketIds) return;
   for (const sid of socketIds) {
@@ -272,6 +398,7 @@ io.on('connection', (socket) => {
       socket.data.isBoard = false;
       socket.join(room.roomCode);
       broadcastRoom(room);
+      socket.emit('timer:state', getTimerPayload(room));
 
       return { roomCode: room.roomCode, playerId, sessionToken };
     });
@@ -293,6 +420,7 @@ io.on('connection', (socket) => {
       socket.data.isBoard = false;
       socket.join(room.roomCode);
       broadcastRoom(room);
+      socket.emit('timer:state', getTimerPayload(room));
 
       return { roomCode: room.roomCode, playerId, sessionToken };
     });
@@ -318,6 +446,7 @@ io.on('connection', (socket) => {
       socket.data.isBoard = false;
       socket.join(room.roomCode);
       broadcastRoom(room);
+      socket.emit('timer:state', getTimerPayload(room));
 
       return { roomCode: room.roomCode, playerId };
     });
@@ -343,6 +472,7 @@ io.on('connection', (socket) => {
       socket.data.isBoard = false;
       socket.join(room.roomCode);
       broadcastRoom(room);
+      socket.emit('timer:state', getTimerPayload(room));
 
       return { roomCode: room.roomCode, playerId, sessionToken };
     });
@@ -359,6 +489,7 @@ io.on('connection', (socket) => {
       socket.data.isBoard = true;
       socket.join(room.roomCode);
       socket.emit('game:state', getViewForPlayer(room.state, null));
+      socket.emit('timer:state', getTimerPayload(room));
 
       return { roomCode: room.roomCode };
     });
@@ -428,6 +559,7 @@ io.on('connection', (socket) => {
     wrapSocketHandler(ack, () => {
       const { room, playerId } = requirePlayerSession(socket);
       startGame(room.state, playerId);
+      resetRoomTimer(room);
       broadcastRoom(room);
     });
   });
@@ -454,6 +586,7 @@ io.on('connection', (socket) => {
     wrapSocketHandler(ack, () => {
       const { room, playerId } = requirePlayerSession(socket);
       resetToLobby(room.state, playerId);
+      resetRoomTimer(room);
       broadcastRoom(room);
     });
   });
@@ -467,6 +600,73 @@ io.on('connection', (socket) => {
         actorId: playerId,
         targetId: String(data.targetId ?? ''),
       });
+    });
+  });
+
+  // --- Gesynchroniseerde gesprekstimer (alle telefoons + /board) ---
+  socket.on('timer:action', (payload, ack) => {
+    wrapSocketHandler(ack, () => {
+      if (!socket.data.roomCode) {
+        throw new GameError('NOT_JOINED', 'Je bent niet verbonden met een kamer.');
+      }
+      const room = store.getRoomOrThrow(socket.data.roomCode);
+      const data = readData(payload);
+      const action = String(data.action ?? '');
+      const t = getRoomTimer(room);
+      const now = Date.now();
+
+      if (t.running && t.endsAt !== null && t.endsAt <= now) {
+        t.running = false;
+        t.endsAt = null;
+        t.remainingMs = 0;
+      }
+
+      if (action === 'toggle') {
+        if (t.running && t.endsAt !== null) {
+          t.remainingMs = Math.max(0, t.endsAt - now);
+          t.endsAt = null;
+          t.running = false;
+        } else if (t.remainingMs <= 0) {
+          t.durationMs = TIMER_DEFAULT_MS;
+          t.remainingMs = TIMER_DEFAULT_MS;
+          t.endsAt = now + TIMER_DEFAULT_MS;
+          t.running = true;
+        } else {
+          t.endsAt = now + Math.max(1000, t.remainingMs);
+          t.running = true;
+        }
+      } else if (action === 'start') {
+        t.durationMs = TIMER_DEFAULT_MS;
+        t.remainingMs = TIMER_DEFAULT_MS;
+        t.endsAt = now + TIMER_DEFAULT_MS;
+        t.running = true;
+      } else if (action === 'add30') {
+        const addMs = 30_000;
+        if (t.running && t.endsAt !== null) {
+          const nextRemaining = Math.min(TIMER_MAX_MS, t.endsAt - now + addMs);
+          t.endsAt = now + nextRemaining;
+          t.remainingMs = nextRemaining;
+          t.durationMs = Math.max(t.durationMs, nextRemaining);
+        } else if (t.remainingMs <= 0) {
+          t.durationMs = addMs;
+          t.remainingMs = addMs;
+          t.endsAt = now + addMs;
+          t.running = true;
+        } else {
+          t.remainingMs = Math.min(TIMER_MAX_MS, t.remainingMs + addMs);
+          t.durationMs = Math.max(t.durationMs, t.remainingMs);
+        }
+      } else if (action === 'reset') {
+        t.durationMs = TIMER_DEFAULT_MS;
+        t.remainingMs = TIMER_DEFAULT_MS;
+        t.endsAt = null;
+        t.running = false;
+      } else {
+        throw new GameError('INVALID_ACTION', 'Onbekende timer-actie.');
+      }
+
+      broadcastTimer(room);
+      return getTimerPayload(room);
     });
   });
 
@@ -606,7 +806,7 @@ cleanupTimer.unref();
 
 httpServer.listen(config.port, () => {
   console.log(
-    `Secret Hitler backend luistert op poort ${config.port} | themes: ${Array.from(themes.keys()).join(', ') || 'geen'} | PIN: ${config.hostPin ? 'aan' : 'uit'}`
+    `Secret Hitler backend luistert op poort ${config.port} | themes: ${Array.from(themes.keys()).join(', ') || 'geen'} | PIN: ${config.hostPin ? 'aan' : 'uit'} | assets: ${ASSET_VERSION}`
   );
   if (config.trustProxy && !config.hostPin) {
     console.warn(

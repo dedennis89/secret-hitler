@@ -59,12 +59,15 @@ function buildPolicyDeck(rng = null) {
   return shuffle(deck, rng);
 }
 
-function ensureDeck(state, rng = null) {
+function ensureDeck(state, rng = null, extendIntoNextRound = false) {
   if (state.drawPile.length >= 3) return false;
   state.drawPile = shuffle([...state.drawPile, ...state.discardPile], rng);
   state.discardPile = [];
   state.stats.reshuffleCount += 1;
   state.lastReshuffleAtRound = state.roundNumber;
+  state.reshuffleVisibleUntilRound = extendIntoNextRound
+    ? state.roundNumber + 1
+    : state.roundNumber;
   return true;
 }
 
@@ -187,7 +190,7 @@ function checkPolicyWin(state, now) {
 }
 
 function triggerChaos(state, historyEntry, rng = null, now = Date.now()) {
-  ensureDeck(state, rng);
+  ensureDeck(state, rng, true);
   const chaosPolicy = state.drawPile.shift();
   state.enacted[chaosPolicy] += 1;
   state.vetoUnlocked = state.enacted.TEAM_B >= VETO_UNLOCK_THRESHOLD;
@@ -201,7 +204,7 @@ function triggerChaos(state, historyEntry, rng = null, now = Date.now()) {
     historyEntry.chaosPolicy = chaosPolicy;
   }
 
-  ensureDeck(state, rng);
+  ensureDeck(state, rng, true);
 
   if (checkPolicyWin(state, now)) {
     return true;
@@ -292,6 +295,7 @@ export function createGameState({
     legislativeCards: [],
     peekCards: [],
     investigatedIds: [],
+    investigatedBy: {},
     investigationResult: null,
     roundNumber: 0,
     activeRoundEntryId: null,
@@ -300,6 +304,7 @@ export function createGameState({
       reshuffleCount: 0,
     },
     lastReshuffleAtRound: null,
+    reshuffleVisibleUntilRound: null,
     winner: null,
     winReason: null,
     createdAt: now,
@@ -465,10 +470,12 @@ export function startGame(state, actorId, options = {}, now = Date.now()) {
   state.legislativeCards = [];
   state.peekCards = [];
   state.investigatedIds = [];
+  state.investigatedBy = {};
   state.investigationResult = null;
   state.history = [];
   state.stats = { reshuffleCount: 0 };
   state.lastReshuffleAtRound = null;
+  state.reshuffleVisibleUntilRound = null;
   state.winner = null;
   state.winReason = null;
   state.paused = false;
@@ -706,7 +713,7 @@ export function chancellorEnact(state, actorId, cardIndex, options = {}, now = D
     entry.enactedPolicy = enactedPolicy;
   }
 
-  ensureDeck(state, rng);
+  ensureDeck(state, rng, true);
 
   if (checkPolicyWin(state, now)) {
     return state;
@@ -782,7 +789,7 @@ export function respondToVeto(state, actorId, approved, options = {}, now = Date
   state.legislativeCards = [];
   if (entry) entry.vetoApproved = true;
 
-  ensureDeck(state, rng);
+  ensureDeck(state, rng, true);
   state.electionTracker += 1;
 
   if (state.electionTracker >= CHAOS_THRESHOLD) {
@@ -811,6 +818,8 @@ export function executeInvestigate(state, actorId, targetId, now = Date.now()) {
 
   const target = getPlayer(state, targetId);
   state.investigatedIds.push(targetId);
+  if (!state.investigatedBy) state.investigatedBy = {};
+  state.investigatedBy[targetId] = actorId;
   state.investigationResult = { targetId, party: target.party };
 
   const entry = getLatestHistoryEntry(state);
@@ -966,12 +975,14 @@ export function resetToLobby(state, actorId, now = Date.now()) {
   state.legislativeCards = [];
   state.peekCards = [];
   state.investigatedIds = [];
+  state.investigatedBy = {};
   state.investigationResult = null;
   state.roundNumber = 0;
   state.activeRoundEntryId = null;
   state.history = [];
   state.stats = { reshuffleCount: 0 };
   state.lastReshuffleAtRound = null;
+  state.reshuffleVisibleUntilRound = null;
   state.winner = null;
   state.winReason = null;
   state.startedAt = null;
