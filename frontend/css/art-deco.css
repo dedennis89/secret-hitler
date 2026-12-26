@@ -2091,7 +2091,7 @@ input[type='checkbox'] {
   left: calc(50% + var(--cos) * var(--ring-rx));
   top: calc(50% + var(--sin) * var(--ring-ry));
   transform: translate(-50%, -50%);
-  width: clamp(78px, 20vw, 140px);
+  width: clamp(68px, 19.5vw, 136px);
   padding: 0.34rem 0.34rem 0.3rem;
   border-radius: 5px;
   border: 1.5px solid #9e7e46;
