@@ -373,6 +373,12 @@ input[type='number']:focus {
     0 0 0 3px rgba(200, 160, 85, 0.34);
 }
 
+/* Maskeert de Host-pincode zonder type="password" (voorkomt inlogsuggesties) */
+input.pin-mask {
+  -webkit-text-security: disc;
+  letter-spacing: 0.14em;
+}
+
 input[type='checkbox'] {
   width: 18px;
   height: 18px;

@@ -575,13 +575,18 @@ function renderRoleSetupView(theme) {
     { length: st.playerCount },
     (_, i) => `
       <input
-        type="text"
-        maxlength="24"
-        data-box-name="${i}"
-        value="${escapeHtml(st.draftNames[i] ?? st.players[i]?.name ?? '')}"
-        placeholder="Speler ${i + 1}"
-        aria-label="Naam speler ${i + 1}"
-      />
+  type="text"
+  maxlength="24"
+  data-box-name="${i}"
+  autocomplete="off"
+  data-lpignore="true"
+  data-1p-ignore
+  data-bwignore="true"
+  data-form-type="other"
+  value="${escapeHtml(st.draftNames[i] ?? st.players[i]?.name ?? '')}"
+  placeholder="Speler ${i + 1}"
+  aria-label="Naam speler ${i + 1}"
+/>
     `
   ).join('');
 

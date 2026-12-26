@@ -45,14 +45,25 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
           <span class="dossier-tag">Uitnodiging · Kamer ${prefillRoom}</span>
           <h2>Deelnemen aan tafel</h2>
           <p class="small muted" style="margin:0;">Je opende een uitnodigingslink. Vul je naam in om direct aan te schuiven.</p>
-          <form id="form-join" class="stack">
-            <input type="hidden" name="roomCode" value="${prefillRoom}" />
-            <label class="field">
-              Jouw naam
-              <input type="text" name="playerName" maxlength="24" autocomplete="nickname" required placeholder="Bijv. Dennis" />
-            </label>
-            <button type="submit" class="btn btn-primary btn-full">Aanschuiven</button>
-          </form>
+          <form id="form-join" class="stack" autocomplete="off">
+  <input type="hidden" name="roomCode" value="${prefillRoom}" />
+  <label class="field">
+    Jouw naam
+    <input
+      type="text"
+      name="playerName"
+      maxlength="24"
+      autocomplete="off"
+      data-lpignore="true"
+      data-1p-ignore
+      data-bwignore="true"
+      data-form-type="other"
+      required
+      placeholder="..."
+    />
+  </label>
+  <button type="submit" class="btn btn-primary btn-full">Aanschuiven</button>
+</form>
         </section>
       `
           : `
@@ -164,28 +175,42 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
           <section class="card card-gold stack">
             <span class="dossier-tag">Uitgebreid · Kamercode</span>
             <h2>Deelnemen met kamercode</h2>
-            <form id="form-join" class="stack">
-              <label class="field">
-                Kamercode (5 tekens)
-                <input type="text" name="roomCode" class="room-input" maxlength="5" autocomplete="off" required placeholder="ABCDE" />
-              </label>
-              <label class="field">
-                Jouw naam
-                            <input
-              type="text"
-              name="playerName"
-              maxlength="24"
-              autocomplete="off"
-              data-lpignore="true"
-              data-1p-ignore
-              data-bwignore="true"
-              data-form-type="other"
-              required
-              placeholder="..."
-            />
-              </label>
-              <button type="submit" class="btn btn-primary btn-full">Deelnemen</button>
-            </form>
+            <form id="form-join" class="stack" autocomplete="off">
+  <label class="field">
+    Kamercode (5 tekens)
+    <input
+      type="text"
+      name="roomCode"
+      class="room-input"
+      maxlength="5"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      data-lpignore="true"
+      data-1p-ignore
+      data-bwignore="true"
+      data-form-type="other"
+      required
+      placeholder="ABCDE"
+    />
+  </label>
+  <label class="field">
+    Jouw naam
+    <input
+      type="text"
+      name="playerName"
+      maxlength="24"
+      autocomplete="off"
+      data-lpignore="true"
+      data-1p-ignore
+      data-bwignore="true"
+      data-form-type="other"
+      required
+      placeholder="..."
+    />
+  </label>
+  <button type="submit" class="btn btn-primary btn-full">Deelnemen</button>
+</form>
           </section>
         `
             : ''
@@ -194,48 +219,48 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
         <section class="card">
           <details class="collapsible" ${prefillRoom ? '' : 'open'}>
             <summary>Nieuwe kamer openen (Host)</summary>
-                        <form id="form-create" class="stack" autocomplete="off" style="margin-top:0.75rem;">
-              <label class="field">
-                Jouw naam (Host)
-                <input
-                  type="text"
-                  name="hostName"
-                  maxlength="24"
-                  autocomplete="off"
-                  data-lpignore="true"
-                  data-1p-ignore
-                  data-bwignore="true"
-                  data-form-type="other"
-                  required
-                  placeholder="Bijv. Dennis"
-                />
-              </label>
-              ${
-                pinRequired
-                  ? `
-                <label class="field">
-                  Host-pincode
-                  <input
-                    type="text"
-                    name="pin"
-                    class="pin-mask"
-                    inputmode="numeric"
-                    autocomplete="off"
-                    autocapitalize="off"
-                    spellcheck="false"
-                    data-lpignore="true"
-                    data-1p-ignore
-                    data-bwignore="true"
-                    data-form-type="other"
-                    required
-                    placeholder="Pincode"
-                  />
-                </label>
-              `
-                  : ''
-              }
-              <button type="submit" class="btn btn-team-a btn-full">Open nieuwe kamer</button>
-            </form>
+              <form id="form-create" class="stack" autocomplete="off" style="margin-top:0.75rem;">
+  <label class="field">
+    Jouw naam (Host)
+    <input
+      type="text"
+      name="hostName"
+      maxlength="24"
+      autocomplete="off"
+      data-lpignore="true"
+      data-1p-ignore
+      data-bwignore="true"
+      data-form-type="other"
+      required
+      placeholder="..."
+    />
+  </label>
+  ${
+    pinRequired
+      ? `
+    <label class="field">
+      Host-pincode
+      <input
+        type="text"
+        name="pin"
+        class="pin-mask"
+        inputmode="numeric"
+        autocomplete="off"
+        autocapitalize="off"
+        spellcheck="false"
+        data-lpignore="true"
+        data-1p-ignore
+        data-bwignore="true"
+        data-form-type="other"
+        required
+        placeholder="Pincode"
+      />
+    </label>
+  `
+      : ''
+  }
+  <button type="submit" class="btn btn-team-a btn-full">Open nieuwe kamer</button>
+</form>
 
           </details>
         </section>
@@ -244,27 +269,71 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
           <details class="collapsible">
             <summary>Herkoppelen / Tafelweergave</summary>
             <div class="stack" style="margin-top:0.75rem;">
-              <form id="form-redeem" class="stack">
-                <p class="small muted" style="margin:0;">Nieuwe telefoon halverwege het spel? Vraag de host om een eenmalige 6-tekens herkoppel-code.</p>
-                <label class="field">
-                  Kamercode
-                  <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
-                </label>
-                <label class="field">
-                  Herkoppel-code
-                  <input type="text" name="reconnectCode" class="room-input" maxlength="6" autocomplete="off" required placeholder="XYZ123" />
-                </label>
-                <button type="submit" class="btn btn-ghost btn-full">Herkoppel mijn plek</button>
-              </form>
+              <form id="form-redeem" class="stack" autocomplete="off">
+  <p class="small muted" style="margin:0;">Nieuwe telefoon halverwege het spel? Vraag de host om een eenmalige 6-tekens herkoppel-code.</p>
+  <label class="field">
+    Kamercode
+    <input
+      type="text"
+      name="roomCode"
+      class="room-input"
+      maxlength="5"
+      value="${prefillRoom}"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      data-lpignore="true"
+      data-1p-ignore
+      data-bwignore="true"
+      data-form-type="other"
+      required
+      placeholder="ABCDE"
+    />
+  </label>
+  <label class="field">
+    Herkoppel-code
+    <input
+      type="text"
+      name="reconnectCode"
+      class="room-input"
+      maxlength="6"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      data-lpignore="true"
+      data-1p-ignore
+      data-bwignore="true"
+      data-form-type="other"
+      required
+      placeholder="XYZ123"
+    />
+  </label>
+  <button type="submit" class="btn btn-ghost btn-full">Herkoppel mijn plek</button>
+</form>
               <div class="deco-divider">Of</div>
-              <form id="form-board" class="stack">
-                <p class="small muted" style="margin:0;">Centraal bord voor tablet, laptop of tv midden op tafel:</p>
-                <label class="field">
-                  Kamercode
-                  <input type="text" name="roomCode" class="room-input" maxlength="5" value="${prefillRoom}" autocomplete="off" required placeholder="ABCDE" />
-                </label>
-                <button type="submit" class="btn btn-small btn-ghost btn-full">Open tafelweergave</button>
-              </form>
+              <form id="form-board" class="stack" autocomplete="off">
+  <p class="small muted" style="margin:0;">Centraal bord voor tablet, laptop of tv midden op tafel:</p>
+  <label class="field">
+    Kamercode
+    <input
+      type="text"
+      name="roomCode"
+      class="room-input"
+      maxlength="5"
+      value="${prefillRoom}"
+      autocomplete="off"
+      autocapitalize="characters"
+      spellcheck="false"
+      data-lpignore="true"
+      data-1p-ignore
+      data-bwignore="true"
+      data-form-type="other"
+      required
+      placeholder="ABCDE"
+    />
+  </label>
+  <button type="submit" class="btn btn-small btn-ghost btn-full">Open tafelweergave</button>
+</form>
             </div>
           </details>
         </section>
