@@ -86,7 +86,13 @@ function formatLeaderList(leaders, suffix = '×') {
     return { value: '—', names: 'Geen data' };
   }
   const value = `${leaders[0].value}${suffix}`;
-  const names = leaders.map((l) => l.name).join(', ');
+  const names = leaders
+    .map((l) =>
+      typeof l.alignedVotes === 'number' && typeof l.scoredVotes === 'number'
+        ? `${l.name} (${l.alignedVotes}/${l.scoredVotes})`
+        : l.name
+    )
+    .join(', ');
   return { value, names };
 }
 
@@ -199,6 +205,7 @@ export function renderRecapSection({ state, theme, isHost = false, showRematch =
             <div class="row row-wrap tiny muted" style="gap:0.3rem;">
               <span>${entry.jaCount} ${escapeHtml(votesLabel.JA)} / ${entry.neinCount} ${escapeHtml(votesLabel.NEIN)}</span>
               ${entry.isSpecialElection ? '<span class="badge badge-gold">Spec. verkiezing</span>' : ''}
+              ${entry.verifiedNotLeader ? `<span class="badge badge-a">Niet ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}</span>` : ''}
               ${markersHtml}
             </div>
           </summary>

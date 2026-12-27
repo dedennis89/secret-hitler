@@ -31,6 +31,6 @@ export function loadConfig(env = process.env) {
     pinLockMs: parsePositiveInt(env.PIN_LOCK_MINUTES, 15) * 60 * 1000,
     reconnectCodeTtlMs: parsePositiveInt(env.RECONNECT_CODE_MINUTES, 10) * 60 * 1000,
     defaultTheme: String(env.DEFAULT_THEME ?? 'classic').trim() || 'classic',
-    trustProxy: parseBoolFlag(env.TRUST_PROXY, true),
+    trustProxy: parseBoolFlag(env.TRUST_PROXY, false),
   };
 }

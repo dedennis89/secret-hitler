@@ -141,13 +141,24 @@ export function buildRecap(state) {
     };
   });
 
-  const pickLeaders = (list, key) => {
-    const valid = list.filter((item) => typeof item[key] === 'number' && item[key] > 0);
+  const pickLeaders = (list, key, { minSampleKey = null, minSample = 2 } = {}) => {
+    let valid = list.filter((item) => typeof item[key] === 'number' && item[key] > 0);
+    if (minSampleKey) {
+      const withMinSample = valid.filter((item) => (item[minSampleKey] ?? 0) >= minSample);
+      if (withMinSample.length > 0) valid = withMinSample;
+    }
     if (valid.length === 0) return [];
     const maxVal = Math.max(...valid.map((item) => item[key]));
     return valid
       .filter((item) => item[key] === maxVal)
-      .map((item) => ({ id: item.id, name: item.name, value: maxVal }));
+      .map((item) => ({
+        id: item.id,
+        name: item.name,
+        value: maxVal,
+        ...(key === 'alignedRate'
+          ? { alignedVotes: item.alignedVotes, scoredVotes: item.scoredVotes }
+          : {}),
+      }));
   };
 
   const durationMs =
@@ -161,7 +172,7 @@ export function buildRecap(state) {
     highlights: {
       mostPresident: pickLeaders(perPlayer, 'timesPresident'),
       mostVotedDown: pickLeaders(perPlayer, 'timesVotedDown'),
-      mostAligned: pickLeaders(perPlayer, 'alignedRate'),
+      mostAligned: pickLeaders(perPlayer, 'alignedRate', { minSampleKey: 'scoredVotes', minSample: 2 }),
     },
   };
 }
@@ -182,6 +193,12 @@ export function getViewForPlayer(state, playerId = null) {
   const recommendedConfig = getRecommendedConfig(state.players.length);
   const lobbyConfigCheck = resolveGameConfig(state.players.length, state.configOverride);
 
+  const verifiedNotLeaderSet = new Set(
+    state.history
+      .filter((entry) => entry.verifiedNotLeader && entry.chancellorId)
+      .map((entry) => entry.chancellorId)
+  );
+
   const playersView = state.players.map((p) => ({
     id: p.id,
     name: p.name,
@@ -192,6 +209,7 @@ export function getViewForPlayer(state, playerId = null) {
     hasVoted: state.phase === PHASES.VOTING ? Object.hasOwn(state.votes, p.id) : false,
     wasInvestigated: state.investigatedIds.includes(p.id),
     investigatedById: state.investigatedBy?.[p.id] ?? null,
+    verifiedNotLeader: verifiedNotLeaderSet.has(p.id),
     ...(isGameOver ? { role: p.role, party: p.party } : {}),
   }));
 
@@ -241,6 +259,7 @@ export function getViewForPlayer(state, playerId = null) {
             effectiveConfig: lobbyConfigCheck.config,
             warnings: lobbyConfigCheck.warnings,
             hasOverride: state.configOverride !== null,
+            needsMorePlayers: state.players.length < 5 && state.configOverride === null,
           }
         : null,
     config: state.config,
@@ -265,6 +284,7 @@ export function getViewForPlayer(state, playerId = null) {
       lastElectedChancellorId: state.lastElectedChancellorId,
       isSpecialElection: state.specialElectionReturnIndex !== null,
       verifiedNotLeader: Boolean(activeEntry?.verifiedNotLeader),
+      verifiedNotLeaderIds: Array.from(verifiedNotLeaderSet),
       vetoRequestedThisRound: Boolean(activeEntry?.vetoRequested),
     },
     eligibleChancellorIds:

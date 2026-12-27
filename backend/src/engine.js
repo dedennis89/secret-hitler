@@ -204,11 +204,11 @@ function triggerChaos(state, historyEntry, rng = null, now = Date.now()) {
     historyEntry.chaosPolicy = chaosPolicy;
   }
 
-  ensureDeck(state, rng, true);
-
   if (checkPolicyWin(state, now)) {
     return true;
   }
+
+  ensureDeck(state, rng, true);
 
   // Presidentiële macht op dit vakje wordt bij Chaos expliciet genegeerd.
   advanceToNextPresident(state);
@@ -713,11 +713,11 @@ export function chancellorEnact(state, actorId, cardIndex, options = {}, now = D
     entry.enactedPolicy = enactedPolicy;
   }
 
-  ensureDeck(state, rng, true);
-
   if (checkPolicyWin(state, now)) {
     return state;
   }
+
+  ensureDeck(state, rng, true);
 
   if (enactedPolicy === TEAMS.TEAM_B) {
     const power = getBoardPower(state.config.boardType, state.enacted.TEAM_B);

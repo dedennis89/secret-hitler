@@ -195,7 +195,7 @@ function renderContextualBanners(state, theme) {
       `<div class="rule-banner danger">${escapeHtml(rules.chaosWarning || '')}${renderInlineHelp('CHAOS', theme, 'Wat doet Chaos?')}</div>`
     );
   }
-  if (aliveCount === 5 && state.phase === 'NOMINATION') {
+  if (aliveCount <= 5 && state.phase === 'NOMINATION') {
     items.push(
       `<div class="rule-banner info">${escapeHtml(rules.fivePlayerTermLimit || '')}${renderInlineHelp('FIVE_PLAYER_RULE', theme, 'Uitleg 5-spelersregel')}</div>`
     );
@@ -394,15 +394,20 @@ function renderActionView({ state, theme, ui }) {
                 </div>`
               : `
                 <div class="vote-grid">
-                  <button type="button" class="btn btn-team-a vote-btn" data-action="cast-vote" data-vote="JA" ${canVote ? '' : 'disabled'}>
-                    <span>${escapeHtml(votesLabel.JA)}</span>
-                    <span class="vote-btn-sub">Voorstel steunen</span>
+                  <button type="button" class="btn btn-team-a vote-btn ${ui.confirmVote === 'JA' ? 'is-selected' : ''}" data-action="cast-vote" data-vote="JA" ${canVote ? '' : 'disabled'}>
+                    <span>${ui.confirmVote === 'JA' ? `Bevestig ${escapeHtml(votesLabel.JA)}` : escapeHtml(votesLabel.JA)}</span>
+                    <span class="vote-btn-sub">${ui.confirmVote === 'JA' ? 'Tik nogmaals om te stemmen' : 'Voorstel steunen'}</span>
                   </button>
-                  <button type="button" class="btn btn-team-b vote-btn" data-action="cast-vote" data-vote="NEIN" ${canVote ? '' : 'disabled'}>
-                    <span>${escapeHtml(votesLabel.NEIN)}</span>
-                    <span class="vote-btn-sub">Afwijzen</span>
+                  <button type="button" class="btn btn-team-b vote-btn ${ui.confirmVote === 'NEIN' ? 'is-selected' : ''}" data-action="cast-vote" data-vote="NEIN" ${canVote ? '' : 'disabled'}>
+                    <span>${ui.confirmVote === 'NEIN' ? `Bevestig ${escapeHtml(votesLabel.NEIN)}` : escapeHtml(votesLabel.NEIN)}</span>
+                    <span class="vote-btn-sub">${ui.confirmVote === 'NEIN' ? 'Tik nogmaals om te stemmen' : 'Afwijzen'}</span>
                   </button>
                 </div>
+                ${
+                  ui.confirmVote
+                    ? '<p class="tiny muted center" style="margin:0;">Tik nogmaals op je keuze om je stem definitief uit te brengen.</p>'
+                    : ''
+                }
               `
             : ''
         }
@@ -466,9 +471,11 @@ function renderActionView({ state, theme, ui }) {
 
   if (phase === 'LEGISLATIVE_PRES') {
     const cards = state.private?.legislativeCards;
+    const silence = theme?.contextualRules?.legislativeSilence || '';
     return `
       <section class="card card-gold stack">
         <span class="dossier-tag">Wetgeving · ${escapeHtml(posPres)}</span>
+        ${silence ? `<div class="rule-banner info">${escapeHtml(silence)}</div>` : ''}
         ${
           state.government.verifiedNotLeader
             ? `<div class="rule-banner info">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}${renderInlineHelp('VERIFIED_NOT_LEADER', theme, 'Waarom zeker?')}</div>`
@@ -477,7 +484,7 @@ function renderActionView({ state, theme, ui }) {
         ${
           isPres && Array.isArray(cards)
             ? `
-              <h2>Leg 1 kaart geheim af</h2>
+              <h2>Leg 1 kaart in het geheim af</h2>
               <p class="small muted" style="margin:0;">De andere 2 decreten gaan gesloten door naar ${escapeHtml(chancName)} (${escapeHtml(posChanc)}).</p>
               <div class="policy-grid-3">
                 ${cards
@@ -492,7 +499,7 @@ function renderActionView({ state, theme, ui }) {
                   .join('')}
               </div>
               <button type="button" class="btn btn-danger btn-full" data-action="confirm-pres-discard" ${ui.selectedCardIdx !== null ? '' : 'disabled'}>
-                ${ui.selectedCardIdx !== null ? `Leg ${escapeHtml(policyLabel(theme, cards[ui.selectedCardIdx]))} geheim af` : 'Tik een kaart aan'}
+                ${ui.selectedCardIdx !== null ? `Leg ${escapeHtml(policyLabel(theme, cards[ui.selectedCardIdx]))} in het geheim af` : 'Tik een kaart aan'}
               </button>
             `
             : `
@@ -502,7 +509,7 @@ function renderActionView({ state, theme, ui }) {
                 <div class="card-back-tall"></div>
                 <div class="card-back-tall"></div>
               </div>
-              <p class="small muted center" style="margin:0;">De ${escapeHtml(posPres)} bekijkt in stilte 3 decreten en legt er 1 geheim af.</p>
+              <p class="small muted center" style="margin:0;">De ${escapeHtml(posPres)} bekijkt in stilte 3 decreten en legt er 1 in het geheim af.</p>
             `
         }
       </section>
@@ -512,9 +519,11 @@ function renderActionView({ state, theme, ui }) {
   if (phase === 'LEGISLATIVE_CHANC') {
     const cards = state.private?.legislativeCards;
     const canVeto = isChanc && state.board.vetoUnlocked && !state.government.vetoRequestedThisRound;
+    const silence = theme?.contextualRules?.legislativeSilence || '';
     return `
       <section class="card card-gold stack">
         <span class="dossier-tag">Wetgeving · ${escapeHtml(posChanc)}</span>
+        ${silence ? `<div class="rule-banner info">${escapeHtml(silence)}</div>` : ''}
         ${
           state.government.verifiedNotLeader
             ? `<div class="rule-banner info">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}${renderInlineHelp('VERIFIED_NOT_LEADER', theme, 'Waarom zeker?')}</div>`
@@ -524,7 +533,7 @@ function renderActionView({ state, theme, ui }) {
           isChanc && Array.isArray(cards)
             ? `
               <h2>Kies 1 wet om door te voeren</h2>
-              <p class="small muted" style="margin:0;">Het andere decreet gaat geheim op de aflegstapel.</p>
+              <p class="small muted" style="margin:0;">Het andere decreet gaat in het geheim op de aflegstapel.</p>
               <div class="policy-grid-2">
                 ${cards
                   .map((c, idx) =>
@@ -802,6 +811,9 @@ function renderBoardAndLogTab({ state, theme, ui }) {
   const soundOn = isSoundEnabled();
   const hapticsOn = isHapticsEnabled();
 
+  const leader = theme?.roles?.LEADER?.name || 'Hitler';
+  const votesLabel = theme?.votes || { JA: 'JA!', NEIN: 'NEIN!' };
+
   const roster = state.players
     .map((p, idx) => {
       const badges = [];
@@ -820,6 +832,9 @@ function renderBoardAndLogTab({ state, theme, ui }) {
             ? `Onderzocht door ${byName}`
             : 'Onderzocht';
         badges.push(`<span class="badge badge-b">${escapeHtml(invLabel)}</span>`);
+      }
+      if (p.verifiedNotLeader) {
+        badges.push(`<span class="badge badge-a" title="Geverifieerd: niet ${escapeHtml(leader)}">Niet ${escapeHtml(leader)}</span>`);
       }
       if (!p.alive) badges.push(`<span class="badge badge-muted">${artTokenIcon('dead')} Dood</span>`);
       const codeObj = ui.reconnectCodes?.[p.id];
@@ -865,14 +880,29 @@ function renderBoardAndLogTab({ state, theme, ui }) {
       const powerText = h.powerAction
         ? `<div class="tiny muted">Macht: ${escapeHtml(powerTitle(theme, h.powerAction.type))}${h.powerAction.targetId ? ` → ${escapeHtml(getPlayerName(state, h.powerAction.targetId))}` : ''}</div>`
         : '';
+      const votesHtml = Object.entries(h.votes || {})
+        .map(([pid, v]) => {
+          const vCls = v === 'JA' ? 'ja' : 'nein';
+          const vText = v === 'JA' ? votesLabel.JA : votesLabel.NEIN;
+          return `<span class="vote-mini ${vCls}">${escapeHtml(getPlayerName(state, pid))}: ${escapeHtml(vText)}</span>`;
+        })
+        .join('');
       return `
         <div class="log-item">
           <div class="row-between">
             <strong>R${h.roundNumber}: ${escapeHtml(pName)} + ${escapeHtml(cName)}</strong>
             ${outcome}
           </div>
-          <div class="tiny muted">Stemmen: ${h.jaCount} JA / ${h.neinCount} NEIN${h.isSpecialElection ? ' · Spec. verkiezing' : ''}</div>
+          <div class="tiny muted">Stemmen: ${h.jaCount} JA / ${h.neinCount} NEIN${h.isSpecialElection ? ' · Spec. verkiezing' : ''}${h.verifiedNotLeader ? ` · Niet ${escapeHtml(leader)}` : ''}</div>
           ${powerText}
+          ${
+            votesHtml
+              ? `<details class="collapsible log-votes-details" id="log-votes-${escapeHtml(h.id)}">
+                  <summary>Stemmen per speler</summary>
+                  <div class="vote-mini-grid" style="margin-top:0.35rem;">${votesHtml}</div>
+                </details>`
+              : ''
+          }
         </div>
       `;
     })

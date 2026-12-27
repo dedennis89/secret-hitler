@@ -4,18 +4,22 @@
  * toekomstige thema's direct meeprofiteren.
  */
 
+let emblemSeq = 0;
+
 export function artEmblemMain(className = 'art-emblem') {
+  emblemSeq += 1;
+  const gradId = `shBrass_${emblemSeq}`;
   return `
     <svg class="${className}" viewBox="0 0 120 72" aria-hidden="true">
       <defs>
-        <linearGradient id="shBrass" x1="0" y1="0" x2="0" y2="1">
+        <linearGradient id="${gradId}" x1="0" y1="0" x2="0" y2="1">
           <stop offset="0%" stop-color="#f2d692" />
           <stop offset="55%" stop-color="#c8a055" />
           <stop offset="100%" stop-color="#7a5a24" />
         </linearGradient>
       </defs>
       <!-- Art-Deco stralenkrans -->
-      <g stroke="url(#shBrass)" stroke-width="1.6" opacity="0.72" stroke-linecap="round">
+      <g stroke="url(#${gradId})" stroke-width="1.6" opacity="0.72" stroke-linecap="round">
         <line x1="60" y1="36" x2="60" y2="4" />
         <line x1="60" y1="36" x2="36" y2="9" />
         <line x1="60" y1="36" x2="84" y2="9" />
@@ -25,18 +29,18 @@ export function artEmblemMain(className = 'art-emblem') {
         <line x1="60" y1="36" x2="110" y2="38" />
       </g>
       <!-- Boog & geometrische vleugels -->
-      <path d="M16 56 L42 42 L60 52 L78 42 L104 56 L60 66 Z" fill="#231812" stroke="url(#shBrass)" stroke-width="2" />
+      <path d="M16 56 L42 42 L60 52 L78 42 L104 56 L60 66 Z" fill="#231812" stroke="url(#${gradId})" stroke-width="2" />
       <!-- Centraal wapenschild -->
-      <path d="M60 12 L80 22 L76 46 L60 56 L44 46 L40 22 Z" fill="#18120e" stroke="url(#shBrass)" stroke-width="2.4" />
+      <path d="M60 12 L80 22 L76 46 L60 56 L44 46 L40 22 Z" fill="#18120e" stroke="url(#${gradId})" stroke-width="2.4" />
       <!-- Stijlzuilen -->
-      <rect x="50" y="27" width="4" height="17" fill="url(#shBrass)" rx="1" />
-      <rect x="58" y="24" width="4" height="21" fill="url(#shBrass)" rx="1" />
-      <rect x="66" y="27" width="4" height="17" fill="url(#shBrass)" rx="1" />
+      <rect x="50" y="27" width="4" height="17" fill="url(#${gradId})" rx="1" />
+      <rect x="58" y="24" width="4" height="21" fill="url(#${gradId})" rx="1" />
+      <rect x="66" y="27" width="4" height="17" fill="url(#${gradId})" rx="1" />
       <!-- Top-diamant -->
       <polygon points="60,16 64,20 60,24 56,20" fill="#f2d692" />
       <!-- Horizontale bies -->
-      <line x1="6" y1="62" x2="42" y2="62" stroke="url(#shBrass)" stroke-width="1.5" />
-      <line x1="78" y1="62" x2="114" y2="62" stroke="url(#shBrass)" stroke-width="1.5" />
+      <line x1="6" y1="62" x2="42" y2="62" stroke="url(#${gradId})" stroke-width="1.5" />
+      <line x1="78" y1="62" x2="114" y2="62" stroke="url(#${gradId})" stroke-width="1.5" />
     </svg>
   `;
 }

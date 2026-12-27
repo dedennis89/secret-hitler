@@ -364,3 +364,104 @@ test('Reshuffle-badge blijft zichtbaar in de volgende ronde en investigatedBy wo
   assert.equal(r2View.players[2].investigatedById, 'p0');
   assert.equal(r2View.private.investigation, null);
 });
+
+test('Geen spook-reshuffle bij winnende wet of winnende Chaos-wet', () => {
+  const state = startAndSkipReveal(5, { startIdx: 0 });
+  state.enacted.TEAM_A = 4;
+  state.drawPile = ['TEAM_A', 'TEAM_A', 'TEAM_A']; // exact 3 -> 0 over na trekken, maar spel eindigt direct!
+  state.discardPile = ['TEAM_B', 'TEAM_B', 'TEAM_B'];
+  state.stats.reshuffleCount = 0;
+
+  nominateChancellor(state, 'p0', 'p1');
+  voteAll(state, {});
+  advanceFromVoteReveal(state, 'p0', { rng: fixedRng() });
+  presidentDiscard(state, 'p0', 0);
+  chancellorEnact(state, 'p1', 0, { rng: fixedRng() });
+
+  assert.equal(state.phase, PHASES.GAME_OVER);
+  assert.equal(state.winner, TEAMS.TEAM_A);
+  assert.equal(state.stats.reshuffleCount, 0);
+
+  // Zelfde controle voor Chaos-winst met minder dan 3 kaarten over
+  const cState = startAndSkipReveal(5, { startIdx: 0 });
+  cState.enacted.TEAM_A = 4;
+  cState.electionTracker = 2;
+  cState.drawPile = ['TEAM_A', 'TEAM_A', 'TEAM_A']; // na 1 chaos-kaart nog 2 over, maar spel is klaar!
+  cState.discardPile = ['TEAM_B', 'TEAM_B', 'TEAM_B'];
+  cState.stats.reshuffleCount = 0;
+
+  nominateChancellor(cState, 'p0', 'p1');
+  voteAll(cState, { p0: 'NEIN', p1: 'NEIN', p2: 'NEIN', p3: 'NEIN', p4: 'NEIN' });
+  advanceFromVoteReveal(cState, 'p0', { rng: fixedRng() });
+
+  assert.equal(cState.phase, PHASES.GAME_OVER);
+  assert.equal(cState.winner, TEAMS.TEAM_A);
+  assert.equal(cState.stats.reshuffleCount, 0);
+});
+
+test('verifiedNotLeader blijft zichtbaar in volgende rondes en needsMorePlayers klopt in lobby', () => {
+  const lobby = createLobbyWithPlayers(2);
+  assert.equal(getViewForPlayer(lobby, 'p0').lobby.needsMorePlayers, true);
+  addPlayer(lobby, { id: 'p2', name: 'Speler 2' });
+  addPlayer(lobby, { id: 'p3', name: 'Speler 3' });
+  addPlayer(lobby, { id: 'p4', name: 'Speler 4' });
+  assert.equal(getViewForPlayer(lobby, 'p0').lobby.needsMorePlayers, false);
+
+  const state = startAndSkipReveal(5, { startIdx: 0 });
+  state.players.forEach((p) => {
+    p.role = ROLES.ROLE_A;
+    p.party = TEAMS.TEAM_A;
+  });
+  state.players[3].role = ROLES.LEADER;
+  state.players[3].party = TEAMS.TEAM_B;
+  state.players[4].role = ROLES.ROLE_B;
+  state.players[4].party = TEAMS.TEAM_B;
+  state.enacted.TEAM_B = 3;
+  state.drawPile = ['TEAM_A', 'TEAM_A', 'TEAM_A', 'TEAM_A', 'TEAM_B'];
+
+  nominateChancellor(state, 'p0', 'p1');
+  voteAll(state, {});
+  advanceFromVoteReveal(state, 'p0', { rng: fixedRng() });
+  presidentDiscard(state, 'p0', 0);
+  chancellorEnact(state, 'p1', 0, { rng: fixedRng() });
+
+  const view = getViewForPlayer(state, null);
+  assert.equal(view.government.verifiedNotLeaderIds.includes('p1'), true);
+  assert.equal(view.players[1].verifiedNotLeader, true);
+  assert.equal(view.players[2].verifiedNotLeader, false);
+});
+
+test('Recap mostAligned geeft voorkeur aan spelers met >= 2 getelde stemmen en bevat breuk', () => {
+  const state = startAndSkipReveal(5, { startIdx: 0 });
+  state.players.forEach((p) => {
+    p.role = ROLES.ROLE_A;
+    p.party = TEAMS.TEAM_A;
+  });
+  state.players[3].role = ROLES.LEADER;
+  state.players[3].party = TEAMS.TEAM_B;
+  state.players[4].role = ROLES.ROLE_B;
+  state.players[4].party = TEAMS.TEAM_B;
+
+  state.history = [
+    {
+      id: 'h1', roundNumber: 1, presidentId: 'p0', chancellorId: 'p1',
+      votes: { p0: 'JA', p1: 'JA', p2: 'JA' }, jaCount: 3, neinCount: 0, passed: true,
+      enactedPolicy: TEAMS.TEAM_A, chaos: false,
+    },
+    {
+      id: 'h2', roundNumber: 2, presidentId: 'p1', chancellorId: 'p2',
+      votes: { p0: 'JA', p1: 'NEIN' }, jaCount: 1, neinCount: 1, passed: true,
+      enactedPolicy: TEAMS.TEAM_A, chaos: false,
+    },
+  ];
+  state.phase = PHASES.GAME_OVER;
+  state.winner = TEAMS.TEAM_A;
+  state.winReason = 'POLICIES_ENACTED';
+  state.endedAt = 9000;
+
+  const recap = getViewForPlayer(state, null).recap;
+  assert.equal(recap.highlights.mostAligned.length, 1);
+  assert.equal(recap.highlights.mostAligned[0].id, 'p0');
+  assert.equal(recap.highlights.mostAligned[0].alignedVotes, 2);
+  assert.equal(recap.highlights.mostAligned[0].scoredVotes, 2);
+});

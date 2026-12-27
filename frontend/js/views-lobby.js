@@ -1,5 +1,5 @@
 import { artEmblemMain, artTokenIcon } from './art.js';
-import { escapeHtml, teamPlural } from './helpers.js';
+import { escapeHtml, teamCountLabel, teamPlural } from './helpers.js';
 
 export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary = null }) {
   const prefillRoom = escapeHtml(ui.prefillRoom || '');
@@ -150,18 +150,18 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
         }
 
         <section class="card home-rules-card stack" style="padding:0.9rem 1rem;">
-          <div class="row-between" style="gap:0.6rem;flex-wrap:wrap;">
+          <div class="home-rules-row">
             <div style="min-width:0;flex:1;">
               <strong class="small" style="font-family:var(--font-crest);letter-spacing:0.04em;">Spelregels &amp; uitlegmodus</strong>
               <p class="tiny muted" style="margin:0.15rem 0 0;">Loop stap voor stap met visuele voorbeelden door het spel heen voor nieuwe spelers.</p>
             </div>
-            <button type="button" class="btn btn-small btn-ghost" data-action="open-rules">Open regels</button>
+            <button type="button" class="btn btn-small btn-ghost home-rules-btn" data-action="open-rules">Open regels</button>
           </div>
         </section>
 
         <section class="card stack" style="padding:0.85rem 1rem;">
           <p class="small muted" style="margin:0;">
-            Met iedereen op zijn eigen telefoon spelen (incl. geheim stemmen, <strong>/board</strong>-tafelbord en <strong>Extra Editie</strong>-recap)?
+            Met iedereen op zijn eigen telefoon spelen (incl. geheim stemmen, <strong>live tafelbord</strong> en <strong>Extra Editie</strong>-recap)?
           </p>
           <button type="button" class="btn btn-small btn-ghost btn-full" data-action="set-home-mode" data-mode="multi">
             Open uitgebreide versie (eigen telefoons)
@@ -471,34 +471,49 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
           ${
             lobby?.hasOverride
               ? '<span class="badge badge-gold">Aangepast</span>'
-              : rec?.isOfficial
-                ? '<span class="badge badge-a">Officieel</span>'
-                : '<span class="badge badge-b">Buiten 5–10</span>'
+              : lobby?.needsMorePlayers
+                ? `<span class="badge badge-muted">Wacht (${count}/5)</span>`
+                : rec?.isOfficial
+                  ? '<span class="badge badge-a">Officieel</span>'
+                  : '<span class="badge badge-b">Buiten 5–10</span>'
           }
         </div>
 
-        <div class="ratio-bar" aria-label="Teamverhouding">
-          <div class="ratio-seg-a" style="width:${libPct}%"></div>
-          <div class="ratio-seg-b" style="width:${fasPct}%"></div>
-          <div class="ratio-seg-leader" style="width:${leaderPct}%"></div>
-        </div>
-        <div class="ratio-legend">
-          <span><span class="ratio-dot" style="background:var(--noir-teal);"></span>${libN} ${escapeHtml(teamPlural(theme, 'TEAM_A'))}</span>
-          <span><span class="ratio-dot" style="background:var(--noir-crimson);"></span>${fasN} ${escapeHtml(teamPlural(theme, 'TEAM_B'))}</span>
-          <span><span class="ratio-dot" style="background:#1c140e;"></span>1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}</span>
-        </div>
+        ${
+          lobby?.needsMorePlayers
+            ? `
+          <div class="rule-banner info" style="margin-top:0.35rem;">
+            <strong>Nog ${5 - count} ${5 - count === 1 ? 'speler' : 'spelers'} nodig</strong> voor een officieel spel (5–10 spelers). Zodra er genoeg spelers in de lobby zitten, verschijnt hier automatisch de rolverdeling.
+          </div>
+          <p class="tiny muted" style="margin:0.45rem 0 0;">
+            Officieel bij 5 spelers: ${escapeHtml(teamCountLabel(theme, 'TEAM_A', 3))} · ${escapeHtml(teamCountLabel(theme, 'TEAM_B', 1))} · 1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} (bord 5-6).
+          </p>
+        `
+            : `
+          <div class="ratio-bar" aria-label="Teamverhouding">
+            <div class="ratio-seg-a" style="width:${libPct}%"></div>
+            <div class="ratio-seg-b" style="width:${fasPct}%"></div>
+            <div class="ratio-seg-leader" style="width:${leaderPct}%"></div>
+          </div>
+          <div class="ratio-legend">
+            <span><span class="ratio-dot" style="background:var(--noir-teal);"></span>${escapeHtml(teamCountLabel(theme, 'TEAM_A', libN))}</span>
+            <span><span class="ratio-dot" style="background:var(--noir-crimson);"></span>${escapeHtml(teamCountLabel(theme, 'TEAM_B', fasN))}</span>
+            <span><span class="ratio-dot" style="background:#1c140e;"></span>1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}</span>
+          </div>
 
-        <p class="small muted" style="margin-bottom:0.45rem;">
-          ${
-            eff?.leaderKnowsAllies
-              ? `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascist(en).`
-              : `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascisten niet.`
-          }
-          · Bord: <strong>${escapeHtml(eff?.boardType || '5-6')}</strong>
-        </p>
+          <p class="small muted" style="margin-bottom:0.45rem;">
+            ${
+              eff?.leaderKnowsAllies
+                ? `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascist(en).`
+                : `${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} kent de medefascisten niet.`
+            }
+            · Bord: <strong>${escapeHtml(eff?.boardType || '5-6')}</strong>
+          </p>
 
-        ${knowRuleText ? `<div class="rule-banner info">${escapeHtml(knowRuleText)}</div>` : ''}
-        ${warnings.map((w) => `<div class="rule-banner danger" style="margin-top:0.45rem;">${escapeHtml(w)}</div>`).join('')}
+          ${knowRuleText ? `<div class="rule-banner info">${escapeHtml(knowRuleText)}</div>` : ''}
+          ${warnings.map((w) => `<div class="rule-banner danger" style="margin-top:0.45rem;">${escapeHtml(w)}</div>`).join('')}
+        `
+        }
 
         ${
           isHost

@@ -2829,6 +2829,92 @@ details.collapsible summary::before {
   color: var(--noir-brass-dark);
 }
 
+/* Home Spelregels-rij op smal mobiel scherm */
+.home-rules-row {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: 0.65rem;
+}
+
+.home-rules-btn {
+  flex-shrink: 0;
+  white-space: nowrap;
+}
+
+@media (max-width: 420px) {
+  .home-rules-row {
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .home-rules-btn {
+    width: 100%;
+  }
+}
+
+/* Compacte rolverdelingstabel in /regels stap 1 (past op 390px zonder afknippen) */
+.rules-table-compact {
+  width: 100%;
+  table-layout: fixed;
+  font-size: 0.72rem;
+}
+
+.rules-table-compact th,
+.rules-table-compact td {
+  padding: 0.34rem 0.2rem;
+  text-align: center;
+  white-space: nowrap;
+}
+
+.rules-table-compact th:first-child,
+.rules-table-compact td:first-child {
+  width: 21%;
+}
+
+.rules-table-compact th:nth-child(2),
+.rules-table-compact th:nth-child(3),
+.rules-table-compact td:nth-child(2),
+.rules-table-compact td:nth-child(3) {
+  width: 14%;
+}
+
+.rules-table-compact th:nth-child(4),
+.rules-table-compact td:nth-child(4) {
+  width: 20%;
+}
+
+.rules-table-compact th:last-child,
+.rules-table-compact td:last-child {
+  width: 31%;
+}
+
+/* 2-taps bevestiging bij stemmen */
+.vote-btn.is-selected {
+  box-shadow: 0 0 0 3px var(--noir-brass-bright), 0 8px 18px rgba(0, 0, 0, 0.38);
+  transform: translateY(-2px);
+}
+
+/* Uitklapbare stemmen per ronde in het logboek */
+.log-votes-details {
+  margin-top: 0.35rem;
+  padding-top: 0.3rem;
+  border-top: 1px dashed rgba(122, 90, 36, 0.35);
+}
+
+.log-votes-details summary {
+  font-size: 0.76rem;
+  color: var(--noir-brass-dark);
+}
+
+/* Iets compacter verticaal ritme in Tafel-modus zodat de Tracker sneller boven de dock uitkomt */
+.box-screen {
+  gap: 0.62rem;
+}
+
+.box-screen .big-board {
+  gap: 0.45rem;
+}
+
 /* Toegankelijkheid: minder beweging */
 @media (prefers-reduced-motion: reduce) {
   .stamp-slam,
