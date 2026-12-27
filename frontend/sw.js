@@ -10,6 +10,7 @@ const PRECACHE_URLS = [
   '/js/art.js',
   '/js/feedback.js',
   '/js/helpers.js',
+  '/js/rules-data.js',
   '/js/timer.js',
   '/js/views-board.js',
   '/js/views-box.js',

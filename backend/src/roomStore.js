@@ -180,6 +180,54 @@ export function createRoomStore(config) {
     return { room, oldSocketId };
   }
 
+  function leaveLobby(roomCode, playerId, now = Date.now()) {
+    const room = getRoom(roomCode);
+    if (!room || room.state.phase !== PHASES.LOBBY) {
+      return { room: null, removed: false, hostTransferredTo: null, roomDeleted: false };
+    }
+
+    const idx = room.state.players.findIndex((p) => p.id === playerId);
+    if (idx === -1) {
+      return { room, removed: false, hostTransferredTo: null, roomDeleted: false };
+    }
+
+    const wasHost = room.state.hostId === playerId;
+    room.state.players.splice(idx, 1);
+    room.activeSockets.delete(playerId);
+    room.tokens.delete(playerId);
+    for (const [code, meta] of room.reconnectCodes.entries()) {
+      if (meta.playerId === playerId) {
+        room.reconnectCodes.delete(code);
+      }
+    }
+
+    if (room.state.players.length === 0) {
+      rooms.delete(room.roomCode);
+      return { room: null, removed: true, hostTransferredTo: null, roomDeleted: true };
+    }
+
+    let hostTransferredTo = null;
+    if (wasHost) {
+      const nextHost =
+        room.state.players.find((p) => p.connected) ?? room.state.players[0];
+      room.state.hostId = nextHost.id;
+      hostTransferredTo = nextHost.id;
+    }
+
+    if (room.state.configOverride) {
+      const total =
+        (Number.parseInt(room.state.configOverride.liberalCount, 10) || 0) +
+        (Number.parseInt(room.state.configOverride.fascistCount, 10) || 0) +
+        1;
+      if (total !== room.state.players.length) {
+        room.state.configOverride = null;
+      }
+    }
+
+    room.state.updatedAt = now;
+    return { room, removed: true, hostTransferredTo, roomDeleted: false };
+  }
+
   function reconnect({ roomCode, sessionToken, socketId = null, now = Date.now() }) {
     const room = getRoomOrThrow(roomCode);
     const supplied = String(sessionToken ?? '').trim();
@@ -341,6 +389,7 @@ export function createRoomStore(config) {
     createRoom,
     joinRoom,
     kickPlayer,
+    leaveLobby,
     reconnect,
     generateReconnectCode,
     redeemReconnectCode,

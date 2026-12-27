@@ -1,22 +1,36 @@
 import { artEmblemMain, artPolicyEmblem, artPowerIcon, artTokenIcon, artWaxSeal } from './art.js';
-import { escapeHtml, policyLabel, policyShort, powerShort, roleName, teamName, teamPlural } from './helpers.js';
+import {
+  escapeHtml,
+  policyLabel,
+  policyPlural,
+  powerShort,
+  roleName,
+  teamName,
+  teamPlural,
+} from './helpers.js';
+import {
+  BOARD_POWERS,
+  DECK_COMPOSITION,
+  OFFICIAL_ROLE_COUNTS,
+  WIN_POLICIES,
+  getBoardPowers,
+  getBoardType,
+} from './rules-data.js';
 
 export const RULES_STEP_COUNT = 8;
 
-const BOARD_POWERS = {
-  '5-6': { 3: 'PEEK', 4: 'EXECUTION', 5: 'EXECUTION' },
-  '7-8': { 2: 'INVESTIGATE', 3: 'SPECIAL_ELECTION', 4: 'EXECUTION', 5: 'EXECUTION' },
-  '9-10': { 1: 'INVESTIGATE', 2: 'INVESTIGATE', 3: 'SPECIAL_ELECTION', 4: 'EXECUTION', 5: 'EXECUTION' },
-};
-
-const ROLE_TABLE = [
-  { n: 5, lib: 3, fas: 1, knows: 'Ja', board: '5-6' },
-  { n: 6, lib: 4, fas: 1, knows: 'Ja', board: '5-6' },
-  { n: 7, lib: 4, fas: 2, knows: 'Nee', board: '7-8' },
-  { n: 8, lib: 5, fas: 2, knows: 'Nee', board: '7-8' },
-  { n: 9, lib: 5, fas: 3, knows: 'Nee', board: '9-10' },
-  { n: 10, lib: 6, fas: 3, knows: 'Nee', board: '9-10' },
-];
+function getRoleTableRows() {
+  return [5, 6, 7, 8, 9, 10].map((n) => {
+    const cfg = OFFICIAL_ROLE_COUNTS[n];
+    return {
+      n,
+      lib: cfg.liberalCount,
+      fas: cfg.fascistCount,
+      knows: cfg.leaderKnowsAllies ? 'Ja' : 'Nee',
+      board: getBoardType(n),
+    };
+  });
+}
 
 export function getEventHelp(key, theme) {
   const leader = theme?.roles?.LEADER?.name || 'Hitler';
@@ -28,7 +42,7 @@ export function getEventHelp(key, theme) {
   const map = {
     INVESTIGATE: {
       title: 'Loyaliteit onderzoeken',
-      body: `De President bekijkt geheim de partijkaart (${lib} of ${fas}) van 1 levende speler. Let op: ${leader} toont altijd "${fas}". Iedereen mag hoogstens één keer in het hele spel onderzocht worden. Daarna mag de President de waarheid vertellen óf liegen.`,
+      body: `De President bekijkt in het geheim de partijkaart (${lib} of ${fas}) van 1 levende speler. Let op: ${leader} toont altijd "${fas}". Iedereen mag hoogstens één keer in het hele spel onderzocht worden. Daarna mag de President de waarheid vertellen óf liegen.`,
     },
     PEEK: {
       title: 'Beleid spieken',
@@ -55,7 +69,7 @@ export function getEventHelp(key, theme) {
       body: `De Kanselier mag één keer per wetgeving voorstellen om beide kaarten af te leggen. Gaat de President akkoord? Dan gaan beide kaarten op de aflegstapel en stijgt de Election Tracker met 1 (bij 3 volgt Chaos). Weigert de President, dan moet de Kanselier alsnog 1 wet leggen.`,
     },
     DANGER_ZONE: {
-      title: 'Gevaarzone (3+ Fascistische wetten)',
+      title: 'Gevaarzone (3+ fascistische wetten)',
       body: `Wordt ${leader} vanaf nu als Kanselier verkozen, dan winnen de ${fasPl} meteen. Wordt een gekozen Kanselier níet direct tot winnaar uitgeroepen, dan weet iedereen zeker dat die speler niet ${leader} is.`,
     },
     RESHUFFLE: {
@@ -68,7 +82,7 @@ export function getEventHelp(key, theme) {
     },
     VERIFIED_NOT_LEADER: {
       title: `Geverifieerd: niet ${leader}`,
-      body: `Deze Kanselier is verkozen terwijl er al 3+ ${fasPl} wetten lagen en het spel ging door. Deze speler kan dus niet ${leader} zijn.`,
+      body: `Deze Kanselier is verkozen terwijl er al 3+ ${fasPl.toLowerCase()} wetten lagen en het spel ging door. Deze speler kan dus niet ${leader} zijn.`,
     },
   };
   return map[key] || { title: key, body: '' };
@@ -125,8 +139,13 @@ function getGuideSteps(theme, boardType) {
   const fas = teamName(theme, 'TEAM_B');
   const libPl = teamPlural(theme, 'TEAM_A');
   const fasPl = teamPlural(theme, 'TEAM_B');
+  const libPolPl = policyPlural(theme, 'TEAM_A').toLowerCase();
+  const fasPolPl = policyPlural(theme, 'TEAM_B').toLowerCase();
   const ja = theme?.votes?.JA || 'JA!';
   const nein = theme?.votes?.NEIN || 'NEIN!';
+  const totalDeck = DECK_COMPOSITION.TEAM_A + DECK_COMPOSITION.TEAM_B;
+  const pctA = Math.round((DECK_COMPOSITION.TEAM_A / totalDeck) * 100);
+  const pctB = 100 - pctA;
 
   return [
     {
@@ -141,7 +160,7 @@ function getGuideSteps(theme, boardType) {
               <strong>${escapeHtml(libPl)} winnen bij:</strong>
             </div>
             <ul class="rules-list">
-              <li><strong>5</strong> ${escapeHtml(policyLabel(theme, 'TEAM_A'))}ten op tafel, <em>óf</em></li>
+              <li><strong>${WIN_POLICIES.TEAM_A}</strong> ${escapeHtml(libPolPl)} op tafel, <em>óf</em></li>
               <li><strong>${escapeHtml(leader)}</strong> wordt geëxecuteerd.</li>
             </ul>
           </div>
@@ -151,18 +170,18 @@ function getGuideSteps(theme, boardType) {
               <strong>${escapeHtml(fasPl)} winnen bij:</strong>
             </div>
             <ul class="rules-list">
-              <li><strong>6</strong> ${escapeHtml(policyLabel(theme, 'TEAM_B'))}ten op tafel, <em>óf</em></li>
+              <li><strong>${WIN_POLICIES.TEAM_B}</strong> ${escapeHtml(fasPolPl)} op tafel, <em>óf</em></li>
               <li><strong>${escapeHtml(leader)}</strong> wordt Kanselier zodra er <strong>3+</strong> rode wetten liggen.</li>
             </ul>
           </div>
         </div>
         <div class="rules-table-wrap">
-          <table class="rules-table">
+          <table class="rules-table rules-table-compact">
             <thead>
-              <tr><th>Spelers</th><th>${escapeHtml(libPl)}</th><th>${escapeHtml(fasPl)}</th><th>${escapeHtml(leader)}</th><th>Kent ${escapeHtml(leader)} team?</th></tr>
+              <tr><th>Spelers</th><th>Lib.</th><th>Fas.</th><th>${escapeHtml(leader)}</th><th>Kent team?</th></tr>
             </thead>
             <tbody>
-              ${ROLE_TABLE.map((r) => `<tr><td><strong>${r.n}</strong></td><td>${r.lib}</td><td>${r.fas}</td><td>1</td><td>${r.knows}</td></tr>`).join('')}
+              ${getRoleTableRows().map((r) => `<tr><td><strong>${r.n}</strong></td><td>${r.lib}</td><td>${r.fas}</td><td>1</td><td>${r.knows}</td></tr>`).join('')}
             </tbody>
           </table>
         </div>
@@ -215,7 +234,7 @@ function getGuideSteps(theme, boardType) {
             <span class="seat-num">3</span>
             <div>
               <strong>Wetgeving (alleen bij ${escapeHtml(ja)})</strong>
-              <p class="tiny muted" style="margin:0.15rem 0 0;">President trekt 3 kaarten, legt er 1 geheim af en geeft 2 aan de Kanselier. Die kiest er 1 voor op het bord.</p>
+              <p class="tiny muted" style="margin:0.15rem 0 0;">President trekt 3 kaarten, legt er 1 in het geheim af en geeft 2 aan de Kanselier. Die kiest er 1 voor op het bord. <strong>Tijdens wetgeving mag er niet gepraat of gebaard worden!</strong></p>
             </div>
           </div>
         </div>
@@ -228,12 +247,12 @@ function getGuideSteps(theme, boardType) {
       html: `
         <div class="rules-deck-bar">
           <div class="ratio-bar" style="height:18px;">
-            <div class="ratio-seg-a" style="width:${((6 / 17) * 100).toFixed(1)}%"></div>
-            <div class="ratio-seg-b" style="width:${((11 / 17) * 100).toFixed(1)}%"></div>
+            <div class="ratio-seg-a" style="width:${((DECK_COMPOSITION.TEAM_A / totalDeck) * 100).toFixed(1)}%"></div>
+            <div class="ratio-seg-b" style="width:${((DECK_COMPOSITION.TEAM_B / totalDeck) * 100).toFixed(1)}%"></div>
           </div>
           <div class="row-between tiny" style="font-weight:700;">
-            <span style="color:var(--noir-teal-deep);">6× ${escapeHtml(lib)} (35%)</span>
-            <span style="color:var(--noir-crimson-deep);">11× ${escapeHtml(fas)} (65%)</span>
+            <span style="color:var(--noir-teal-deep);">${DECK_COMPOSITION.TEAM_A}× ${escapeHtml(lib)} (${pctA}%)</span>
+            <span style="color:var(--noir-crimson-deep);">${DECK_COMPOSITION.TEAM_B}× ${escapeHtml(fas)} (${pctB}%)</span>
           </div>
         </div>
         <div class="rules-policy-flow">
@@ -434,6 +453,7 @@ export function renderCheatSheetModal({ theme, boardType = '5-6' }) {
   const powers = BOARD_POWERS[boardType] || BOARD_POWERS['5-6'];
 
   const activePowers = Object.entries(powers)
+    .filter(([, pKey]) => Boolean(pKey))
     .map(([slot, pKey]) => {
       const info = getEventHelp(pKey, theme);
       return `

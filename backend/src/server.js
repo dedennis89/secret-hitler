@@ -31,6 +31,12 @@ import {
   updateConfigOverride,
 } from './engine.js';
 import { getViewForPlayer } from './projection.js';
+import {
+  BOARD_POWERS,
+  DECK_COMPOSITION,
+  OFFICIAL_ROLE_COUNTS,
+  WIN_POLICIES,
+} from './rules.js';
 import { createRoomStore, normalizeRoomCode } from './roomStore.js';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -110,6 +116,12 @@ app.get('/api/config', (_req, res) => {
     assetVersion: ASSET_VERSION,
     defaultTheme: themes.has(config.defaultTheme) ? config.defaultTheme : 'classic',
     themes: Array.from(themes.values()).map((t) => ({ id: t.id, name: t.name })),
+    rules: {
+      officialRoleCounts: OFFICIAL_ROLE_COUNTS,
+      boardPowers: BOARD_POWERS,
+      deckComposition: DECK_COMPOSITION,
+      winPolicies: WIN_POLICIES,
+    },
   });
 });
 
@@ -501,24 +513,24 @@ io.on('connection', (socket) => {
 
       if (!socket.data.isBoard && socket.data.playerId) {
         const room = store.getRoom(socket.data.roomCode);
-        if (
-          room &&
-          room.state.phase === PHASES.LOBBY &&
-          socket.data.playerId !== room.state.hostId
-        ) {
-          const { oldSocketId } = store.kickPlayer(
-            room.roomCode,
-            room.state.hostId,
+        if (room && room.state.phase === PHASES.LOBBY) {
+          const prevCode = socket.data.roomCode;
+          const { room: updatedRoom, removed } = store.leaveLobby(
+            prevCode,
             socket.data.playerId
           );
-          if (oldSocketId === socket.id) {
-            socket.leave(room.roomCode);
+          if (removed) {
+            socket.leave(prevCode);
             socket.data.roomCode = null;
             socket.data.playerId = null;
             socket.data.isBoard = false;
+            if (updatedRoom) {
+              broadcastRoom(updatedRoom);
+            } else {
+              io.to(prevCode).emit('room:closed', { roomCode: prevCode });
+            }
+            return;
           }
-          broadcastRoom(room);
-          return;
         }
       }
 

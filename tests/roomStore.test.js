@@ -142,3 +142,27 @@ test('Cleanup ruimt lege verlopen lobby en inactieve kamer op', () => {
   assert.equal(second.removedRooms, 1);
   assert.equal(store.getRoom(r2.room.roomCode), null);
 });
+
+test('leaveLobby draagt hostrol over en verwijdert lege lobby', () => {
+  const store = makeStore();
+  const { room, playerId: hostId } = store.createRoom({ hostName: 'Host', pin: '4321', socketId: 's1', now: 1000 });
+  const { playerId: p2 } = store.joinRoom({ roomCode: room.roomCode, playerName: 'Speler2', socketId: 's2', now: 1100 });
+
+  const left1 = store.leaveLobby(room.roomCode, hostId, 1200);
+  assert.equal(left1.removed, true);
+  assert.equal(left1.roomDeleted, false);
+  assert.equal(left1.hostTransferredTo, p2);
+  assert.equal(room.state.hostId, p2);
+  assert.equal(room.state.players.length, 1);
+
+  const left2 = store.leaveLobby(room.roomCode, p2, 1300);
+  assert.equal(left2.removed, true);
+  assert.equal(left2.roomDeleted, true);
+  assert.equal(store.getRoom(room.roomCode), null);
+});
+
+test('loadConfig zet trustProxy standaard uit (veilige default zonder proxy)', async () => {
+  const { loadConfig } = await import('../backend/src/config.js');
+  assert.equal(loadConfig({}).trustProxy, false);
+  assert.equal(loadConfig({ TRUST_PROXY: '1' }).trustProxy, true);
+});

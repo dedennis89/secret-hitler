@@ -56,8 +56,16 @@ export function policyLabel(theme, teamKey) {
   return theme?.teams?.[teamKey]?.policyLabel ?? (teamKey === 'TEAM_A' ? 'Liberale wet' : 'Fascistische wet');
 }
 
+export function policyPlural(theme, teamKey) {
+  return theme?.teams?.[teamKey]?.policyPlural ?? (teamKey === 'TEAM_A' ? 'liberale wetten' : 'fascistische wetten');
+}
+
 export function policyShort(theme, teamKey) {
   return theme?.teams?.[teamKey]?.policyShort ?? (teamKey === 'TEAM_A' ? 'L' : 'F');
+}
+
+export function teamCountLabel(theme, teamKey, count) {
+  return `${count} ${count === 1 ? teamName(theme, teamKey) : teamPlural(theme, teamKey)}`;
 }
 
 export function roleName(theme, roleKey) {
@@ -103,20 +111,28 @@ export function applyThemePalette(theme) {
 }
 
 export async function copyText(text) {
-  if (navigator.clipboard?.writeText) {
-    await navigator.clipboard.writeText(text);
-    return true;
+  try {
+    if (navigator.clipboard?.writeText) {
+      await navigator.clipboard.writeText(text);
+      return true;
+    }
+  } catch {
+    // Val terug op textarea-methode.
   }
-  const ta = document.createElement('textarea');
-  ta.value = text;
-  ta.style.position = 'fixed';
-  ta.style.opacity = '0';
-  document.body.appendChild(ta);
-  ta.focus();
-  ta.select();
-  const ok = document.execCommand('copy');
-  document.body.removeChild(ta);
-  return ok;
+  try {
+    const ta = document.createElement('textarea');
+    ta.value = text;
+    ta.style.position = 'fixed';
+    ta.style.opacity = '0';
+    document.body.appendChild(ta);
+    ta.focus();
+    ta.select();
+    const ok = document.execCommand('copy');
+    ta.remove();
+    return ok;
+  } catch {
+    return false;
+  }
 }
 
 let activeWakeLock = null;

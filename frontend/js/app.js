@@ -7,7 +7,17 @@ import {
   unlockAudio,
   vibrate,
 } from './feedback.js';
-import { escapeHtml } from './helpers.js';
+import {
+  applyThemePalette,
+  clearSession,
+  copyText,
+  escapeHtml,
+  loadSession,
+  releaseWakeLock,
+  requestWakeLock,
+  saveSession,
+} from './helpers.js';
+import { applyServerRules } from './rules-data.js';
 import {
   applyRemoteTimer,
   handleTimerAction,
@@ -30,7 +40,6 @@ import {
   renderRulesView,
 } from './views-rules.js';
 
-const SESSION_KEY = 'sh_session_v1';
 const BOARD_LAYOUT_KEY = 'sh_board_layout_v1';
 
 const appRoot = document.getElementById('app');
@@ -61,12 +70,12 @@ const FALLBACK_THEME = {
   tagline: 'Een spel van politieke intriges en verraad',
   licenseCredit: 'Gebaseerd op Secret Hitler (Goat, Wolf, & Cabbage LLC) — CC BY-NC-SA 4.0.',
   teams: {
-    TEAM_A: { name: 'Liberaal', plural: 'Liberalen', policyLabel: 'Liberale wet', policyPlural: 'Liberale wetten', policyShort: 'L' },
-    TEAM_B: { name: 'Fascist', plural: 'Fascisten', policyLabel: 'Fascistische wet', policyPlural: 'Fascistische wetten', policyShort: 'F' },
+    TEAM_A: { name: 'Liberaal', plural: 'Liberalen', policyLabel: 'Liberale wet', policyPlural: 'liberale wetten', policyShort: 'L' },
+    TEAM_B: { name: 'Fascist', plural: 'Fascisten', policyLabel: 'Fascistische wet', policyPlural: 'fascistische wetten', policyShort: 'F' },
   },
   roles: {
-    ROLE_A: { name: 'Liberaal', partyTeam: 'TEAM_A', summary: 'Win bij 5 Liberale wetten of executie van Hitler.' },
-    ROLE_B: { name: 'Fascist', partyTeam: 'TEAM_B', summary: 'Win bij 6 Fascistische wetten of Hitler als Kanselier bij 3+ F.' },
+    ROLE_A: { name: 'Liberaal', partyTeam: 'TEAM_A', summary: 'Win bij 5 liberale wetten of executie van Hitler.' },
+    ROLE_B: { name: 'Fascist', partyTeam: 'TEAM_B', summary: 'Win bij 6 fascistische wetten of Hitler als Kanselier bij 3+ F.' },
     LEADER: { name: 'Hitler', partyTeam: 'TEAM_B', summary: 'Partijkaart toont Fascist.' },
   },
   positions: { president: 'President', chancellor: 'Kanselier', nominationTitle: 'Kies een Kanselierskandidaat' },
@@ -93,8 +102,9 @@ const ctx = {
   boardRoomCode: urlBoard ? effectiveRoom : '',
   prevBoardSnapshot: null,
   prevWasMyTurn: false,
-  wakeLock: null,
   dragPlayerId: null,
+  pendingRender: false,
+  lastStampKey: null,
   ui: {
     prefillRoom: !urlBoard && !urlBox ? effectiveRoom : '',
     notice: '',
@@ -102,9 +112,7 @@ const ctx = {
     activeHoldId: null,
     selectedTarget: null,
     selectedCardIdx: null,
-    confirmVeto: false,
-    confirmExecute: false,
-    confirmReset: false,
+    confirmVote: null,
     confirmVeto: false,
     confirmVetoResp: null,
     confirmInvestigate: false,
@@ -154,36 +162,6 @@ function showToast(message, type = 'info') {
   }, 3200);
 }
 
-function loadSession() {
-  try {
-    const raw = localStorage.getItem(SESSION_KEY);
-    if (!raw) return null;
-    const parsed = JSON.parse(raw);
-    if (parsed && typeof parsed.roomCode === 'string' && typeof parsed.sessionToken === 'string') {
-      return parsed;
-    }
-    return null;
-  } catch {
-    return null;
-  }
-}
-
-function saveSession(roomCode, sessionToken) {
-  try {
-    localStorage.setItem(SESSION_KEY, JSON.stringify({ roomCode, sessionToken }));
-  } catch {
-    // Opslag geblokkeerd.
-  }
-}
-
-function clearSession() {
-  try {
-    localStorage.removeItem(SESSION_KEY);
-  } catch {
-    // Opslag geblokkeerd.
-  }
-}
-
 function setUrlRoom(roomCode, isBoard = false) {
   const next = new URL(window.location.href);
   if (isBoard && roomCode) {
@@ -199,17 +177,6 @@ function setUrlRoom(roomCode, isBoard = false) {
   window.history.replaceState({}, '', next.toString());
 }
 
-function applyThemeTokens(theme) {
-  const p = theme?.palette;
-  if (!p) return;
-  const root = document.documentElement.style;
-  if (p.success) root.setProperty('--c-success', p.success);
-  if (p.danger) root.setProperty('--c-danger', p.danger);
-  if (p.teamA) root.setProperty('--c-team-a', p.teamA);
-  if (p.teamB) root.setProperty('--c-team-b', p.teamB);
-  if (p.gold) root.setProperty('--c-gold', p.gold);
-}
-
 async function fetchJson(url) {
   const res = await fetch(url, { cache: 'no-cache' });
   if (!res.ok) throw new Error(`HTTP ${res.status}`);
@@ -223,7 +190,7 @@ async function loadTheme(themeId) {
     const data = await fetchJson(`/api/themes/${encodeURIComponent(safeId)}`);
     ctx.theme = data;
     ctx.loadedThemeId = safeId;
-    applyThemeTokens(data);
+    applyThemePalette(data);
   } catch {
     if (!ctx.theme) ctx.theme = FALLBACK_THEME;
   }
@@ -236,40 +203,25 @@ async function loadServerConfig() {
       pinRequired: Boolean(data?.pinRequired),
       defaultTheme: data?.defaultTheme || 'classic',
     };
+    if (data?.rules) {
+      applyServerRules(data.rules);
+    }
   } catch {
     // Offline of tijdelijk onbereikbaar: gebruik veilige defaults.
   }
   await loadTheme(ctx.serverConfig.defaultTheme);
 }
 
-async function requestWakeLock() {
-  if (!navigator.wakeLock || ctx.wakeLock) return;
-  if (document.visibilityState !== 'visible') return;
-  try {
-    ctx.wakeLock = await navigator.wakeLock.request('screen');
-    ctx.wakeLock.addEventListener('release', () => {
-      ctx.wakeLock = null;
-    });
-  } catch {
-    ctx.wakeLock = null;
-  }
-}
-
-async function releaseWakeLock() {
-  if (!ctx.wakeLock) return;
-  try {
-    await ctx.wakeLock.release();
-  } catch {
-    // Stil negeren.
-  }
-  ctx.wakeLock = null;
-}
-
 function clearActiveHold() {
+  const hadHold = Boolean(ctx.ui.activeHoldId);
   ctx.ui.activeHoldId = null;
   document.querySelectorAll('.hold-card.is-revealed').forEach((card) => {
     card.classList.remove('is-revealed', 'reveal-team-a', 'reveal-team-b');
   });
+  if (hadHold && ctx.pendingRender) {
+    ctx.pendingRender = false;
+    render();
+  }
 }
 
 function isPlayersTurn(state) {
@@ -380,8 +332,30 @@ function maybeTriggerStateFeedback(nextState) {
   }
 }
 
+function getDetailsKey(el, idx) {
+  if (el.id) return `id:${el.id}`;
+  const summary = el.querySelector(':scope > summary');
+  const txt = (summary?.textContent || '').trim().replace(/\s+/g, ' ');
+  return txt ? `sum:${txt}` : `idx:${idx}`;
+}
+
+function getCurrentStampKey() {
+  if (ctx.isBoxMode) return 'box';
+  if (!ctx.gameState) return 'home';
+  return `${ctx.gameState.roomCode}:${ctx.gameState.roundNumber}:${ctx.gameState.phase}:${ctx.gameState.winner || ''}`;
+}
+
 function render() {
   ctx.ui.boardSound = isSoundEnabled();
+
+  const openDetailKeys = new Set();
+  appRoot.querySelectorAll('details').forEach((el, idx) => {
+    if (el.open) openDetailKeys.add(getDetailsKey(el, idx));
+  });
+  const stampKey = getCurrentStampKey();
+  const skipStampAnim = stampKey === ctx.lastStampKey;
+  ctx.lastStampKey = stampKey;
+
   let html = '';
 
   if (ctx.isRulesMode) {
@@ -439,29 +413,18 @@ function render() {
   }
 
   appRoot.innerHTML = html;
-}
 
-async function copyText(text) {
-  try {
-    if (navigator.clipboard?.writeText) {
-      await navigator.clipboard.writeText(text);
-      return true;
-    }
-  } catch {
-    // Val terug op textarea-methode.
+  if (openDetailKeys.size > 0) {
+    appRoot.querySelectorAll('details').forEach((el, idx) => {
+      if (openDetailKeys.has(getDetailsKey(el, idx))) {
+        el.open = true;
+      }
+    });
   }
-  try {
-    const ta = document.createElement('textarea');
-    ta.value = text;
-    ta.style.position = 'fixed';
-    ta.style.opacity = '0';
-    document.body.appendChild(ta);
-    ta.select();
-    const ok = document.execCommand('copy');
-    ta.remove();
-    return ok;
-  } catch {
-    return false;
+  if (skipStampAnim) {
+    appRoot.querySelectorAll('.stamp-slam').forEach((el) => {
+      el.classList.remove('stamp-slam');
+    });
   }
 }
 
@@ -481,10 +444,10 @@ async function attemptAutoReconnect() {
     return;
   }
 
-  if (ctx.ui.prefillRoom) return;
-
   const session = loadSession();
   if (!session) return;
+  if (ctx.ui.prefillRoom && session.roomCode !== ctx.ui.prefillRoom) return;
+
   const res = await emitAck('room:reconnect', session);
   if (!res.ok) {
     if (
@@ -495,6 +458,7 @@ async function attemptAutoReconnect() {
       clearSession();
     }
   } else {
+    ctx.ui.prefillRoom = '';
     requestWakeLock();
   }
 }
@@ -557,6 +521,7 @@ function initSocket() {
       clearActiveHold();
       ctx.ui.selectedTarget = null;
       ctx.ui.selectedCardIdx = null;
+      ctx.ui.confirmVote = null;
       ctx.ui.confirmVeto = false;
       ctx.ui.confirmVetoResp = null;
       ctx.ui.confirmInvestigate = false;
@@ -576,7 +541,13 @@ function initSocket() {
     }
 
     maybeTriggerStateFeedback(nextState);
-    if (!ctx.isRulesMode) render();
+    if (!ctx.isRulesMode) {
+      if (ctx.ui.activeHoldId) {
+        ctx.pendingRender = true;
+      } else {
+        render();
+      }
+    }
   });
 
   socket.on('room:kicked', () => {
@@ -604,6 +575,21 @@ function initSocket() {
     syncTimerForCurrentMode();
     render();
   });
+
+  socket.on('room:closed', () => {
+    clearSession();
+    ctx.isBoardMode = false;
+    ctx.boardRoomCode = '';
+    ctx.gameState = null;
+    ctx.prevBoardSnapshot = null;
+    ctx.prevWasMyTurn = false;
+    ctx.ui.notice = 'De kamer is gesloten omdat iedereen de lobby heeft verlaten.';
+    setUrlRoom('', false);
+    releaseWakeLock();
+    resetLocalTimer();
+    syncTimerForCurrentMode();
+    render();
+  });
 }
 
 // --- Event Listeners ---
@@ -622,7 +608,7 @@ appRoot.addEventListener('submit', async (e) => {
       showToast(res.error?.message || 'Deelnemen mislukt.', 'error');
       return;
     }
-    saveSession(res.roomCode, res.sessionToken);
+    saveSession({ roomCode: res.roomCode, sessionToken: res.sessionToken });
     ctx.ui.prefillRoom = '';
     ctx.ui.notice = '';
     ctx.isBoxMode = false;
@@ -640,7 +626,7 @@ appRoot.addEventListener('submit', async (e) => {
       showToast(res.error?.message || 'Kamer aanmaken mislukt.', 'error');
       return;
     }
-    saveSession(res.roomCode, res.sessionToken);
+    saveSession({ roomCode: res.roomCode, sessionToken: res.sessionToken });
     ctx.ui.prefillRoom = '';
     ctx.ui.notice = '';
     ctx.isBoxMode = false;
@@ -658,7 +644,7 @@ appRoot.addEventListener('submit', async (e) => {
       showToast(res.error?.message || 'Herkoppelen mislukt.', 'error');
       return;
     }
-    saveSession(res.roomCode, res.sessionToken);
+    saveSession({ roomCode: res.roomCode, sessionToken: res.sessionToken });
     ctx.ui.prefillRoom = '';
     ctx.ui.notice = '';
     ctx.isBoxMode = false;
@@ -1069,7 +1055,15 @@ appRoot.addEventListener('click', async (e) => {
   }
 
   if (action === 'cast-vote') {
-    const res = await emitAck('game:vote', { vote: btn.dataset.vote });
+    const vote = btn.dataset.vote;
+    if (ctx.ui.confirmVote !== vote) {
+      ctx.ui.confirmVote = vote;
+      vibrate('tap');
+      render();
+      return;
+    }
+    ctx.ui.confirmVote = null;
+    const res = await emitAck('game:vote', { vote });
     if (!res.ok) showToast(res.error?.message || 'Stemmen mislukt.', 'error');
     else vibrate('tap');
     return;

@@ -6,6 +6,7 @@ import {
   policyShort,
   powerShort,
   powerTitle,
+  teamCountLabel,
   teamPlural,
 } from './helpers.js';
 import { renderTimerTrigger, renderTimerWidget } from './timer.js';
@@ -192,6 +193,10 @@ function renderTableRing(state, theme) {
           `<span class="ring-badge ring-badge-inv" title="${escapeHtml(tip)}">${hasBy ? `Ond. ${escapeHtml(byName)}` : 'Onderz.'}</span>`
         );
       }
+      if (p.verifiedNotLeader) {
+        const leader = theme?.roles?.LEADER?.name || 'Hitler';
+        badges.push(`<span class="ring-badge ring-badge-cast" title="Geverifieerd: niet ${escapeHtml(leader)}">Geen ${escapeHtml(leader)}</span>`);
+      }
       if (!p.alive) badges.push(`<span class="ring-badge ring-badge-dead">${artTokenIcon('dead')} Dood</span>`);
 
       if (state.phase === 'NIGHT_REVEAL') {
@@ -257,6 +262,7 @@ function renderStageCard(state, theme, boardLayout) {
   if (phase === 'LOBBY') {
     const rec = state.lobby?.effectiveConfig || state.lobby?.recommendedConfig;
     const count = state.players.length;
+    const needsMore = Boolean(state.lobby?.needsMorePlayers);
     return `
       <section class="card card-gold stack center">
         ${boardLayout === 'list' ? artEmblemMain('qr-emblem-mini') : artWaxSeal('gold', 'art-wax-seal')}
@@ -268,7 +274,13 @@ function renderStageCard(state, theme, boardLayout) {
         </div>
         <p class="small muted" style="margin:0;">
           <strong>${count} speler${count === 1 ? '' : 's'}</strong> in de lobby
-          ${rec ? ` · ${rec.liberalCount} ${escapeHtml(teamPlural(theme, 'TEAM_A'))} · ${rec.fascistCount} ${escapeHtml(teamPlural(theme, 'TEAM_B'))} · 1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}` : ''}
+          ${
+            needsMore
+              ? ` · nog ${5 - count} nodig (min. 5)`
+              : rec
+                ? ` · ${escapeHtml(teamCountLabel(theme, 'TEAM_A', rec.liberalCount))} · ${escapeHtml(teamCountLabel(theme, 'TEAM_B', rec.fascistCount))} · 1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}`
+                : ''
+          }
         </p>
       </section>
     `;
@@ -369,6 +381,7 @@ function renderStageCard(state, theme, boardLayout) {
 
   if (phase === 'LEGISLATIVE_PRES' || phase === 'LEGISLATIVE_CHANC') {
     const isPresTurn = phase === 'LEGISLATIVE_PRES';
+    const silence = theme?.contextualRules?.legislativeSilence || '';
     return `
       <section class="card card-gold stack center">
         <div class="deco-divider">Wetgeving</div>
@@ -377,8 +390,9 @@ function renderStageCard(state, theme, boardLayout) {
           ${Array(isPresTurn ? 3 : 2).fill('<span class="card-back-mini"></span>').join('')}
         </div>
         <p class="small muted" style="margin:0;">
-          ${isPresTurn ? `De ${escapeHtml(posPres)} legt 1 decreet geheim af en stuurt er 2 naar ${escapeHtml(chancName)}.` : `De ${escapeHtml(posChanc)} kiest welke wet er op het bord komt.`}
+          ${isPresTurn ? `De ${escapeHtml(posPres)} legt 1 decreet in het geheim af en stuurt er 2 naar ${escapeHtml(chancName)}.` : `De ${escapeHtml(posChanc)} kiest welke wet er op het bord komt.`}
         </p>
+        ${silence ? `<div class="rule-banner info" style="text-align:left;">${escapeHtml(silence)}</div>` : ''}
         ${state.government.verifiedNotLeader ? `<div class="rule-banner info" style="text-align:left;">${escapeHtml(theme?.contextualRules?.verifiedNotLeader || '')}</div>` : ''}
       </section>
     `;
@@ -482,7 +496,7 @@ function renderRuleStrip(state, theme) {
   if (state.board.electionTracker === 2 && state.phase !== 'GAME_OVER') {
     out.push(`<div class="rule-banner danger">${escapeHtml(rules.chaosWarning || '')}</div>`);
   }
-  if (aliveCount === 5 && state.phase === 'NOMINATION') {
+  if (aliveCount <= 5 && state.phase === 'NOMINATION') {
     out.push(`<div class="rule-banner info">${escapeHtml(rules.fivePlayerTermLimit || '')}</div>`);
   }
   if (state.board.reshuffledThisRound && state.phase !== 'GAME_OVER') {
@@ -496,6 +510,7 @@ function renderRuleStrip(state, theme) {
 function renderRosterListCard(state, theme) {
   const presId = state.government.presidentId;
   const chancId = state.government.chancellorId;
+  const leader = theme?.roles?.LEADER?.name || 'Hitler';
   const roster = state.players
     .map((p, i) => {
       const badges = [];
@@ -514,6 +529,9 @@ function renderRosterListCard(state, theme) {
             ? `Onderzocht door ${byName}`
             : 'Onderzocht';
         badges.push(`<span class="badge badge-b">${escapeHtml(invLabel)}</span>`);
+      }
+      if (p.verifiedNotLeader) {
+        badges.push(`<span class="badge badge-a" title="Geverifieerd: niet ${escapeHtml(leader)}">Niet ${escapeHtml(leader)}</span>`);
       }
       if (!p.alive) badges.push(`<span class="badge badge-muted">${artTokenIcon('dead')} Dood</span>`);
       return `
@@ -538,6 +556,8 @@ function renderRosterListCard(state, theme) {
 }
 
 function renderRecentLogCard(state, theme) {
+  const votesLabel = theme?.votes || { JA: 'JA!', NEIN: 'NEIN!' };
+  const leader = theme?.roles?.LEADER?.name || 'Hitler';
   const recentLog = [...state.history]
     .reverse()
     .slice(0, 6)
@@ -551,13 +571,29 @@ function renderRecentLogCard(state, theme) {
             : h.passed
               ? '<span class="badge badge-ink">Aangenomen</span>'
               : '<span class="badge badge-muted">Afgewezen</span>';
+      const voteEntries = Object.entries(h.votes || {});
+      const votesHtml = voteEntries
+        .map(([pid, v]) => {
+          const vCls = v === 'JA' ? 'ja' : 'nein';
+          const vText = v === 'JA' ? votesLabel.JA : votesLabel.NEIN;
+          return `<span class="vote-mini ${vCls}">${escapeHtml(getPlayerName(state, pid))}: ${escapeHtml(vText)}</span>`;
+        })
+        .join('');
       return `
         <div class="log-item">
           <div class="row-between" style="flex-wrap:wrap;gap:0.3rem;align-items:center;">
             <strong>R${h.roundNumber}: ${escapeHtml(getPlayerName(state, h.presidentId))} + ${escapeHtml(getPlayerName(state, h.chancellorId))}</strong>
             ${outcome}
           </div>
-          <div class="tiny muted">${h.jaCount} JA / ${h.neinCount} NEIN${h.powerAction ? ` · ${escapeHtml(powerTitle(theme, h.powerAction.type))}` : ''}</div>
+          <div class="tiny muted">${h.jaCount} JA / ${h.neinCount} NEIN${h.isSpecialElection ? ' · Spec. verkiezing' : ''}${h.verifiedNotLeader ? ` · Niet ${escapeHtml(leader)}` : ''}${h.powerAction ? ` · ${escapeHtml(powerTitle(theme, h.powerAction.type))}` : ''}</div>
+          ${
+            votesHtml
+              ? `<details class="collapsible log-votes-details" id="board-votes-${escapeHtml(h.id)}">
+                  <summary>Stemmen bekijken</summary>
+                  <div class="vote-mini-grid" style="margin-top:0.35rem;">${votesHtml}</div>
+                </details>`
+              : ''
+          }
         </div>
       `;
     })

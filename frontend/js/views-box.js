@@ -3,31 +3,31 @@ import { isHapticsEnabled, isSoundEnabled, triggerFeedback, vibrate } from './fe
 import {
   escapeHtml,
   policyLabel,
+  policyPlural,
   policyShort,
   powerShort,
   roleName,
+  teamCountLabel,
   teamName,
   teamPlural,
 } from './helpers.js';
+import {
+  BOARD_POWERS,
+  DECK_COMPOSITION,
+  WIN_POLICIES,
+  getBoardPowers as getPowersForBoard,
+  getRoleConfig,
+} from './rules-data.js';
 import { renderTimerTrigger, renderTimerWidget, resetLocalTimer } from './timer.js';
 import { getEventHelp } from './views-rules.js';
 
 const BOX_STORAGE_KEY = 'sh_box_v1';
 
-const BOARD_POWERS = {
-  '5-6': { 3: 'PEEK', 4: 'EXECUTION', 5: 'EXECUTION' },
-  '7-8': { 2: 'INVESTIGATE', 3: 'SPECIAL_ELECTION', 4: 'EXECUTION', 5: 'EXECUTION' },
-  '9-10': { 1: 'INVESTIGATE', 2: 'INVESTIGATE', 3: 'SPECIAL_ELECTION', 4: 'EXECUTION', 5: 'EXECUTION' },
-};
-
-const ROLE_COUNTS = {
-  5: { lib: 3, fas: 1, knows: true, board: '5-6' },
-  6: { lib: 4, fas: 1, knows: true, board: '5-6' },
-  7: { lib: 4, fas: 2, knows: false, board: '7-8' },
-  8: { lib: 5, fas: 2, knows: false, board: '7-8' },
-  9: { lib: 5, fas: 3, knows: false, board: '9-10' },
-  10: { lib: 6, fas: 3, knows: false, board: '9-10' },
-};
+function normalizeBoxRole(role) {
+  if (role === 'LIBERAL') return 'ROLE_A';
+  if (role === 'FASCIST') return 'ROLE_B';
+  return role;
+}
 
 function randomInt(max) {
   if (globalThis.crypto?.getRandomValues) {
@@ -54,8 +54,8 @@ function shuffle(items) {
 
 function createDeck() {
   return shuffle([
-    ...Array(6).fill('TEAM_A'),
-    ...Array(11).fill('TEAM_B'),
+    ...Array(DECK_COMPOSITION.TEAM_A).fill('TEAM_A'),
+    ...Array(DECK_COMPOSITION.TEAM_B).fill('TEAM_B'),
   ]);
 }
 
@@ -108,6 +108,11 @@ function sanitizeLoadedState(parsed) {
   if (!Array.isArray(merged.drawPile)) merged.drawPile = createDeck();
   if (!Array.isArray(merged.discardPile)) merged.discardPile = [];
   if (!Array.isArray(merged.players)) merged.players = [];
+  merged.players = merged.players.map((p) => ({
+    ...p,
+    role: normalizeBoxRole(p.role),
+    party: p.party || (normalizeBoxRole(p.role) === 'ROLE_A' ? 'TEAM_A' : 'TEAM_B'),
+  }));
   if (!Array.isArray(merged.hand)) merged.hand = [];
   if (!Array.isArray(merged.draftNames)) merged.draftNames = [];
   return merged;
@@ -181,17 +186,17 @@ function ensureDrawPile() {
 }
 
 function getBoardPowers() {
-  return BOARD_POWERS[st.boardType] || BOARD_POWERS['5-6'];
+  return getPowersForBoard(st.boardType);
 }
 
 function checkPolicyWin() {
-  if (st.enactedA >= 5) {
+  if (st.enactedA >= WIN_POLICIES.TEAM_A) {
     st.winner = 'TEAM_A';
     st.winReason = 'FIVE_LIBERAL';
     st.phase = 'GAME_OVER';
     return true;
   }
-  if (st.enactedB >= 6) {
+  if (st.enactedB >= WIN_POLICIES.TEAM_B) {
     st.winner = 'TEAM_B';
     st.winReason = 'SIX_FASCIST';
     st.phase = 'GAME_OVER';
@@ -230,17 +235,17 @@ function runChaosPolicy(prefix = '') {
 }
 
 function dealRoles(count, names) {
-  const cfg = ROLE_COUNTS[count] || ROLE_COUNTS[5];
+  const cfg = getRoleConfig(count);
   const deck = shuffle([
-    ...Array(cfg.lib).fill('LIBERAL'),
-    ...Array(cfg.fas).fill('FASCIST'),
+    ...Array(cfg.lib).fill('ROLE_A'),
+    ...Array(cfg.fas).fill('ROLE_B'),
     'LEADER',
   ]);
   return deck.map((role, idx) => ({
     id: `p${idx}`,
     name: names[idx] || `Speler ${idx + 1}`,
     role,
-    party: role === 'LIBERAL' ? 'TEAM_A' : 'TEAM_B',
+    party: role === 'ROLE_A' ? 'TEAM_A' : 'TEAM_B',
     alive: true,
     investigated: false,
   }));
@@ -526,6 +531,7 @@ function renderSetupView(theme) {
 
   const powers = BOARD_POWERS[st.boardType];
   const powerList = Object.entries(powers)
+    .filter(([, p]) => Boolean(p))
     .map(([slot, p]) => `F${slot}: ${powerShort(theme, p)}`)
     .join(' · ');
 
@@ -544,7 +550,7 @@ function renderSetupView(theme) {
         <p class="small muted" style="margin:0;">Houd zelf bij wie President &amp; Kanselier is en stem met duimen. Deze telefoon beheert de stapels, het bord en de wetgeving.</p>
         <div class="box-grid-3">${boardButtons}</div>
         <div class="rule-banner info">
-          <strong>Stapel:</strong> 6× ${escapeHtml(teamName(theme, 'TEAM_A'))}, 11× ${escapeHtml(teamName(theme, 'TEAM_B'))}<br />
+          <strong>Stapel:</strong> ${DECK_COMPOSITION.TEAM_A}× ${escapeHtml(teamName(theme, 'TEAM_A'))}, ${DECK_COMPOSITION.TEAM_B}× ${escapeHtml(teamName(theme, 'TEAM_B'))}<br />
           <strong>Machten (${escapeHtml(st.boardType)}):</strong> ${escapeHtml(powerList)} · Veto na F5
         </div>
         <button type="button" class="btn btn-primary btn-full" data-action="box-start-deck-only">Start direct met bord</button>
@@ -563,7 +569,7 @@ function renderSetupView(theme) {
 }
 
 function renderRoleSetupView(theme) {
-  const cfg = ROLE_COUNTS[st.playerCount] || ROLE_COUNTS[5];
+  const cfg = getRoleConfig(st.playerCount);
   const countBtns = [5, 6, 7, 8, 9, 10]
     .map(
       (n) =>
@@ -599,8 +605,8 @@ function renderRoleSetupView(theme) {
         <div class="box-count-grid">${countBtns}</div>
         <div class="rule-banner info">
           <strong>${st.playerCount} spelers (bord ${cfg.board}):</strong>
-          ${cfg.lib} ${escapeHtml(teamPlural(theme, 'TEAM_A'))} ·
-          ${cfg.fas} ${escapeHtml(teamPlural(theme, 'TEAM_B'))} ·
+          ${escapeHtml(teamCountLabel(theme, 'TEAM_A', cfg.lib))} ·
+          ${escapeHtml(teamCountLabel(theme, 'TEAM_B', cfg.fas))} ·
           1 ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')}<br />
           ${cfg.knows ? 'Hitler kent de medefascist.' : 'Hitler kent de medefascisten niet.'}
         </div>
@@ -616,15 +622,15 @@ function renderRoleSetupView(theme) {
 
 function renderRoleHandoverView(theme) {
   const player = st.players[st.roleCursor];
-  const cfg = ROLE_COUNTS[st.playerCount] || ROLE_COUNTS[5];
+  const cfg = getRoleConfig(st.playerCount);
   const isLast = st.roleCursor >= st.players.length - 1;
   const roleInfo = theme?.roles?.[player.role] || {};
 
   let allies = [];
-  if (player.role === 'FASCIST') {
+  if (player.role === 'ROLE_B') {
     allies = st.players.filter((p) => p.id !== player.id && p.party === 'TEAM_B');
   } else if (player.role === 'LEADER' && cfg.knows) {
-    allies = st.players.filter((p) => p.id !== player.id && p.role === 'FASCIST');
+    allies = st.players.filter((p) => p.id !== player.id && p.role === 'ROLE_B');
   }
 
   let extraNote = roleInfo.knowledgeNote || '';
@@ -762,17 +768,32 @@ function renderTableView(theme) {
 
       ${renderBoxBoards(theme)}
 
-      <div class="btn-grid-2">
-        <button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="box-open-peek">Beleid spieken (3)</button>
-        ${
-          st.useRoles
-            ? '<button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="box-open-tools">Rollen &amp; machten</button>'
-            : '<button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="open-cheatsheet">Spiekbriefje</button>'
+      ${(() => {
+        const boardHasPeek = Object.values(getBoardPowers()).includes('PEEK');
+        if (boardHasPeek) {
+          return `
+            <div class="btn-grid-2">
+              <button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="box-open-peek">Beleid spieken (3)</button>
+              ${
+                st.useRoles
+                  ? '<button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="box-open-tools">Rollen &amp; machten</button>'
+                  : '<button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="open-cheatsheet">Spiekbriefje</button>'
+              }
+            </div>
+          `;
         }
-      </div>
+        return st.useRoles
+          ? `
+            <div class="btn-grid-2">
+              <button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="box-open-tools">Rollen &amp; machten</button>
+              <button type="button" class="btn btn-small btn-ghost box-table-sec" data-action="open-cheatsheet">Spiekbriefje</button>
+            </div>
+          `
+          : '<button type="button" class="btn btn-small btn-ghost box-table-sec btn-full" data-action="open-cheatsheet">Spiekbriefje spelregels</button>';
+      })()}
 
       <section class="card" style="padding:0.7rem 0.9rem;">
-        <details class="collapsible">
+        <details class="collapsible" id="box-settings-details">
           <summary>Instellingen, opties &amp; einde spel</summary>
           <div class="stack" style="margin-top:0.65rem;">
             <div class="box-settings-row">
@@ -783,6 +804,11 @@ function renderTableView(theme) {
                 Trillen: ${hapticsOn ? 'Aan' : 'Uit'}
               </button>
             </div>
+            ${
+              Object.values(getBoardPowers()).includes('PEEK')
+                ? ''
+                : '<button type="button" class="btn btn-small btn-ghost btn-full" data-action="box-open-peek">Extra: Beleid spieken (3 kaarten)</button>'
+            }
             <div class="deco-divider">Einde spel</div>
             <button type="button" class="btn btn-small btn-danger btn-full" data-action="box-hitler-win-ask">
               ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} verkozen → ${escapeHtml(teamPlural(theme, 'TEAM_B'))} winnen
@@ -816,7 +842,8 @@ function renderTableView(theme) {
   `;
 }
 
-function renderPresHandoverView() {
+function renderPresHandoverView(theme) {
+  const silence = theme?.contextualRules?.legislativeSilence || 'Stilteregel: President en Kanselier mogen niet praten of gebaren totdat er een wet op tafel ligt.';
   return `
     <main class="screen center-screen">
       ${renderTopBar({ showTimer: true, showUndo: true })}
@@ -824,6 +851,7 @@ function renderPresHandoverView() {
       <section class="card card-gold stack">
         <span class="dossier-tag">${artTokenIcon('president')} President · 3 kaarten</span>
         <h2 style="margin:0;">Geef aan de President</h2>
+        <div class="rule-banner info">${escapeHtml(silence)}</div>
         <p class="small muted" style="margin:0;">De 3 beleidskaarten liggen klaar. Tik pas op <strong>Toon</strong> als alleen de President meekijkt.</p>
         ${renderRevealGate({
           stamp: 'Alleen voor de President',
@@ -843,6 +871,7 @@ function renderPresHandoverView() {
 }
 
 function renderPresPickView(theme) {
+  const silence = theme?.contextualRules?.legislativeSilence || '';
   return `
     <main class="screen center-screen">
       ${renderTopBar({ showTimer: true, showUndo: true })}
@@ -851,8 +880,9 @@ function renderPresPickView(theme) {
           <span class="dossier-tag" style="margin:0;">${artTokenIcon('president')} President · 3 kaarten</span>
           <button type="button" class="btn btn-small btn-ghost" data-action="box-toggle-hide">${st.cardsHidden ? 'Toon' : 'Verberg'}</button>
         </div>
-        <h2 style="margin:0;">Leg 1 kaart geheim af</h2>
+        <h2 style="margin:0;">Leg 1 kaart in het geheim af</h2>
         <p class="small muted" style="margin:0;">De andere 2 decreten gaan door naar de Kanselier (via een gesloten tussenscherm).</p>
+        ${silence ? `<div class="rule-banner info">${escapeHtml(silence)}</div>` : ''}
 
         ${
           st.cardsHidden
@@ -888,7 +918,8 @@ function renderPresPickView(theme) {
   `;
 }
 
-function renderChancHandoverView() {
+function renderChancHandoverView(theme) {
+  const silence = theme?.contextualRules?.legislativeSilence || 'Stilteregel: President en Kanselier mogen niet praten of gebaren totdat er een wet op tafel ligt.';
   return `
     <main class="screen center-screen">
       ${renderTopBar({ showTimer: true, showUndo: true })}
@@ -896,6 +927,7 @@ function renderChancHandoverView() {
       <section class="card card-gold stack">
         <div class="deco-divider">Gesloten overdracht</div>
         <h2 class="center" style="margin:0;">Geef aan de Kanselier</h2>
+        <div class="rule-banner info">${escapeHtml(silence)}</div>
         ${renderRevealGate({
           stamp: 'Alleen voor de Kanselier',
           title: '2 kaarten liggen klaar',
@@ -905,7 +937,7 @@ function renderChancHandoverView() {
           sealVariant: 'wax',
           hint: st.vetoRejectedThisHand
             ? 'Veto geweigerd — de Kanselier moet nu alsnog 1 wet kiezen.'
-            : 'De President heeft 1 kaart geheim afgelegd.',
+            : 'De President heeft 1 kaart in het geheim afgelegd.',
         })}
       </section>
     </main>
@@ -914,6 +946,7 @@ function renderChancHandoverView() {
 
 function renderChancPickView(theme) {
   const canVeto = st.enactedB >= 5 && !st.vetoRejectedThisHand;
+  const silence = theme?.contextualRules?.legislativeSilence || '';
   return `
     <main class="screen center-screen">
       ${renderTopBar({ showTimer: true, showUndo: true })}
@@ -923,7 +956,8 @@ function renderChancPickView(theme) {
           <button type="button" class="btn btn-small btn-ghost" data-action="box-toggle-hide">${st.cardsHidden ? 'Toon' : 'Verberg'}</button>
         </div>
         <h2 style="margin:0;">Kies 1 wet om door te voeren</h2>
-        <p class="small muted" style="margin:0;">De andere kaart gaat geheim op de aflegstapel.</p>
+        <p class="small muted" style="margin:0;">De andere kaart gaat in het geheim op de aflegstapel.</p>
+        ${silence ? `<div class="rule-banner info">${escapeHtml(silence)}</div>` : ''}
 
         ${
           st.cardsHidden
@@ -1117,14 +1151,14 @@ function renderToolsView(theme) {
 function renderInvestResultView(theme, showFullRole = false) {
   const player = st.players[st.investTargetIdx];
   if (!player) return renderTableView(theme);
-  const cfg = ROLE_COUNTS[st.playerCount] || ROLE_COUNTS[5];
+  const cfg = getRoleConfig(st.playerCount);
   let extra = '';
   if (showFullRole) {
     let allies = [];
-    if (player.role === 'FASCIST') {
+    if (player.role === 'ROLE_B') {
       allies = st.players.filter((p) => p.id !== player.id && p.party === 'TEAM_B');
     } else if (player.role === 'LEADER' && cfg.knows) {
-      allies = st.players.filter((p) => p.id !== player.id && p.role === 'FASCIST');
+      allies = st.players.filter((p) => p.id !== player.id && p.role === 'ROLE_B');
     }
     if (allies.length > 0) {
       extra = `<div class="tiny" style="margin-top:0.5rem;">${allies.map((a) => `${escapeHtml(a.name)} (${escapeHtml(roleName(theme, a.role))})`).join(' · ')}</div>`;
@@ -1193,8 +1227,8 @@ function renderExecResultView(theme) {
 function renderGameOverView(theme) {
   const winner = st.winner || 'TEAM_B';
   const reasonMap = {
-    FIVE_LIBERAL: `5 ${teamPlural(theme, 'TEAM_A')} wetten zijn aangenomen.`,
-    SIX_FASCIST: `6 ${teamPlural(theme, 'TEAM_B')} wetten zijn aangenomen.`,
+    FIVE_LIBERAL: `${WIN_POLICIES.TEAM_A} ${policyPlural(theme, 'TEAM_A').toLowerCase()} zijn aangenomen.`,
+    SIX_FASCIST: `${WIN_POLICIES.TEAM_B} ${policyPlural(theme, 'TEAM_B').toLowerCase()} zijn aangenomen.`,
     LEADER_EXECUTED: `${theme?.roles?.LEADER?.name || 'Hitler'} is geëxecuteerd!`,
     LEADER_ELECTED: `${theme?.roles?.LEADER?.name || 'Hitler'} is verkozen in de gevaarzone.`,
     MANUAL_REVEAL: 'Het spel is beëindigd.',
@@ -1269,9 +1303,9 @@ export function renderBoxView({ theme }) {
   else if (st.phase === 'ROLE_SETUP') body = renderRoleSetupView(theme);
   else if (st.phase === 'ROLE_HANDOVER') body = renderRoleHandoverView(theme);
   else if (st.phase === 'TABLE') body = renderTableView(theme);
-  else if (st.phase === 'PRES_HANDOVER') body = renderPresHandoverView();
+  else if (st.phase === 'PRES_HANDOVER') body = renderPresHandoverView(theme);
   else if (st.phase === 'PRES_PICK') body = renderPresPickView(theme);
-  else if (st.phase === 'CHANC_HANDOVER') body = renderChancHandoverView();
+  else if (st.phase === 'CHANC_HANDOVER') body = renderChancHandoverView(theme);
   else if (st.phase === 'CHANC_PICK') body = renderChancPickView(theme);
   else if (st.phase === 'VETO_PRES_CHECK') body = renderVetoCheckView(theme);
   else if (st.phase === 'PEEK_OVERLAY') body = renderPeekOverlay(theme);
@@ -1414,7 +1448,7 @@ function executeConfirmedAction(spec, { showToast, requestRender }) {
   }
 }
 
-export function handleBoxClick(action, btn, { showToast, requestRender, onExit }) {
+export function handleBoxClick(action, btn, { showToast, requestRender, onExit, theme = null }) {
   if (action === 'box-exit') {
     onExit();
     return;
@@ -1478,9 +1512,9 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
   if (action === 'box-set-count') {
     syncDraftNames();
     const n = Number.parseInt(btn.dataset.count, 10);
-    if (ROLE_COUNTS[n]) {
+    if (n >= 5 && n <= 10) {
       st.playerCount = n;
-      st.boardType = ROLE_COUNTS[n].board;
+      st.boardType = getRoleConfig(n).board;
       saveBoxState();
       requestRender();
     }
@@ -1493,7 +1527,7 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
       const val = String(st.draftNames[i] ?? '').trim();
       return val.slice(0, 24) || `Speler ${i + 1}`;
     });
-    const cfg = ROLE_COUNTS[st.playerCount] || ROLE_COUNTS[5];
+    const cfg = getRoleConfig(st.playerCount);
     resetLocalTimer();
     st = {
       ...defaultState(),
@@ -1579,11 +1613,21 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
 
   if (action === 'box-pres-cancel-draw') {
     if (st.phase === 'PRES_HANDOVER' && st.hand.length === 3) {
-      st.drawPile.unshift(...st.hand);
-      st.hand = [];
-      st.confirmAction = null;
-      st.undo = null;
-      st.phase = 'TABLE';
+      if (st.undo?.snapshot && st.undo.label === '3 kaarten getrokken') {
+        st = {
+          ...st.undo.snapshot,
+          undo: null,
+          confirmAction: null,
+          revealed: false,
+          cardsHidden: true,
+        };
+      } else {
+        st.drawPile.unshift(...st.hand);
+        st.hand = [];
+        st.confirmAction = null;
+        st.undo = null;
+        st.phase = 'TABLE';
+      }
       saveBoxState();
       requestRender();
     }
@@ -1807,12 +1851,14 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
   if (action === 'box-execute-ask') {
     const p = st.players[st.selectedPlayerIdx];
     if (!p || !p.alive) return;
+    const leader = theme?.roles?.LEADER?.name || 'Hitler';
+    const libPl = teamPlural(theme, 'TEAM_A');
     openConfirm({
       kind: 'execute',
       targetIdx: st.selectedPlayerIdx,
       title: `${p.name} executeren?`,
-      text: `${p.name} wordt uitgeschakeld. De app controleert automatisch of dit Hitler is.`,
-      note: 'Is het Hitler, dan winnen de Liberalen direct. Anders blijft de rol geheim.',
+      text: `${p.name} wordt uitgeschakeld. De app controleert automatisch of dit ${leader} is.`,
+      note: `Is het ${leader}, dan winnen de ${libPl} direct. Anders blijft de rol geheim.`,
       confirmLabel: 'Ja, executeer',
       danger: true,
     });
@@ -1845,12 +1891,18 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit }
   }
 
   if (action === 'box-hitler-win-ask') {
+    const leader = theme?.roles?.LEADER?.name || 'Hitler';
+    const fasPl = teamPlural(theme, 'TEAM_B');
+    const fasPolicies = policyPlural(theme, 'TEAM_B').toLowerCase();
+    const belowDanger = st.enactedB < 3;
     openConfirm({
       kind: 'hitler-win',
-      title: 'Hitler verkozen?',
-      text: 'Weet je zeker dat Hitler als Kanselier is verkozen met 3 of meer Fascistische wetten op tafel?',
-      note: 'De Fascisten winnen dan direct.',
-      confirmLabel: 'Ja, Fascisten winnen',
+      title: `${leader} verkozen?`,
+      text: belowDanger
+        ? `Let op: er liggen pas ${st.enactedB} ${fasPolicies} op tafel (officieel wint ${leader} pas vanaf 3). Wil je het spel toch beëindigen?`
+        : `Weet je zeker dat ${leader} als Kanselier is verkozen met 3 of meer ${fasPolicies} op tafel?`,
+      note: `De ${fasPl} winnen dan direct.`,
+      confirmLabel: `Ja, ${fasPl} winnen`,
       danger: true,
     });
     requestRender();
