@@ -498,6 +498,7 @@ export function startGame(state, actorId, options = {}, now = Date.now()) {
 }
 
 export function markRevealReady(state, playerId, now = Date.now()) {
+  assertNotPaused(state);
   assertPhase(state, PHASES.NIGHT_REVEAL);
   const player = getPlayer(state, playerId);
   player.ready = true;
@@ -733,13 +734,18 @@ export function chancellorEnact(state, actorId, cardIndex, options = {}, now = D
       touch(state, now);
       return state;
     } else if (power === 'SPECIAL_ELECTION') {
-      state.phase = PHASES.EXEC_SPECIAL;
-      touch(state, now);
-      return state;
+      if (getAlivePlayers(state).length > 1) {
+        state.phase = PHASES.EXEC_SPECIAL;
+        touch(state, now);
+        return state;
+      }
     } else if (power === 'EXECUTION') {
-      state.phase = PHASES.EXEC_KILL;
-      touch(state, now);
-      return state;
+      // Bij extreme 3-speler admin-override: voorkom soft-lock met slechts 1 levende speler.
+      if (getAlivePlayers(state).length > 2) {
+        state.phase = PHASES.EXEC_KILL;
+        touch(state, now);
+        return state;
+      }
     }
   }
 

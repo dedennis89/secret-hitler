@@ -262,6 +262,16 @@ function syncDraftNames() {
   });
 }
 
+export function syncBoxDraftNames() {
+  syncDraftNames();
+}
+
+export function closeBoxConfirm() {
+  if (!st.confirmAction) return false;
+  st.confirmAction = null;
+  return true;
+}
+
 function openConfirm(spec) {
   if (st.phase === 'PRES_PICK' || st.phase === 'CHANC_PICK') {
     st.cardsHidden = true;
@@ -401,8 +411,9 @@ function renderConfirmModal() {
 }
 
 function renderTopBar({ showTimer = false, showUndo = true } = {}) {
+  const isRoleSetup = st.phase === 'ROLE_SETUP';
   const showBack =
-    st.phase === 'ROLE_SETUP' ||
+    isRoleSetup ||
     st.phase === 'TOOLS' ||
     st.phase === 'PEEK_OVERLAY' ||
     st.phase === 'CHAOS_CONFIRM' ||
@@ -426,7 +437,7 @@ function renderTopBar({ showTimer = false, showUndo = true } = {}) {
         <button type="button" class="btn btn-small btn-ghost box-icon-btn" data-action="open-cheatsheet" aria-label="Spiekbriefje spelregels" title="Spiekbriefje">?</button>
         ${
           showBack
-            ? '<button type="button" class="btn btn-small btn-ghost" data-action="box-to-table">Terug</button>'
+            ? `<button type="button" class="btn btn-small btn-ghost" data-action="${isRoleSetup ? 'box-to-setup' : 'box-to-table'}">Terug</button>`
             : ''
         }
         <button type="button" class="btn btn-small btn-ghost" data-action="box-exit">Home</button>
@@ -753,6 +764,15 @@ function renderTableView(theme) {
           ? `<div class="rule-banner danger">
               <strong>Gevaarzone:</strong> wordt ${escapeHtml(theme?.roles?.LEADER?.name || 'Hitler')} nu als Kanselier gekozen, dan winnen de ${escapeHtml(teamPlural(theme, 'TEAM_B'))} direct!
               ${renderInlineHelp('DANGER_ZONE', theme, 'Meer uitleg')}
+            </div>`
+          : ''
+      }
+
+      ${
+        st.enactedB >= 5
+          ? `<div class="rule-banner info">
+              <strong>Vetorecht actief:</strong> de Kanselier mag nu eenmalig per wetgeving voorstellen beide kaarten af te leggen.
+              ${renderInlineHelp('VETO_UNLOCKED', theme, 'Hoe werkt Veto?')}
             </div>`
           : ''
       }
@@ -1700,6 +1720,7 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit, 
       st.phase = 'TABLE';
     }
 
+    const vetoJustUnlocked = !won && enacted === 'TEAM_B' && st.enactedB === 5;
     st.lastBanner = {
       stamp: enacted === 'TEAM_A' ? 'Liberale wet' : 'Fascistische wet',
       stampClass: enacted === 'TEAM_A' ? 'stamp-team-a' : 'stamp-team-b',
@@ -1713,8 +1734,10 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit, 
                   : powerUnlocked === 'SPECIAL_ELECTION'
                     ? 'Speciale verkiezing'
                     : 'Executie'
-            }!`
-          : ''
+            }${vetoJustUnlocked ? ' + Vetorecht actief' : ''}!`
+          : vetoJustUnlocked
+            ? ' Vetorecht is vanaf nu actief!'
+            : ''
       }`,
       powerUnlocked: won ? null : powerUnlocked,
       helpKey: won ? null : powerUnlocked,
@@ -1918,6 +1941,17 @@ export function handleBoxClick(action, btn, { showToast, requestRender, onExit, 
 
   if (action === 'box-dismiss-reshuffle') {
     st.reshuffledNotice = false;
+    saveBoxState();
+    requestRender();
+    return;
+  }
+
+  if (action === 'box-to-setup') {
+    syncDraftNames();
+    st.phase = 'SETUP';
+    st.selectedCardIdx = null;
+    st.revealed = false;
+    st.confirmAction = null;
     saveBoxState();
     requestRender();
     return;

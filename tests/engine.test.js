@@ -465,3 +465,39 @@ test('Recap mostAligned geeft voorkeur aan spelers met >= 2 getelde stemmen en b
   assert.equal(recap.highlights.mostAligned[0].alignedVotes, 2);
   assert.equal(recap.highlights.mostAligned[0].scoredVotes, 2);
 });
+
+test('Pauze blokkeert ook markRevealReady in NIGHT_REVEAL', () => {
+  const state = createLobbyWithPlayers(5);
+  startGame(state, 'p0', { rng: fixedRng(), startingPresidentIndex: 0 }, 2000);
+  togglePause(state, 'p0', true);
+  assert.throws(() => markRevealReady(state, 'p1'), /gepauzeerd/);
+  togglePause(state, 'p0', false);
+  markRevealReady(state, 'p1');
+  assert.equal(state.players[1].ready, true);
+});
+
+test('3-speler admin-override slaat executie over bij <= 2 levende spelers (geen soft-lock)', () => {
+  const state = createLobbyWithPlayers(3);
+  updateConfigOverride(state, 'p0', { liberalCount: 2, fascistCount: 0, leaderKnowsAllies: false });
+  startGame(state, 'p0', { rng: fixedRng(), startingPresidentIndex: 0 }, 2000);
+  state.players.forEach((p) => markRevealReady(state, p.id));
+
+  // Zet p0=Lib, p1=Lib, p2=Hitler; dood p1 alvast zodat nog 2 leven (p0 en p2)
+  state.players[0].role = ROLES.ROLE_A; state.players[0].party = TEAMS.TEAM_A;
+  state.players[1].role = ROLES.ROLE_A; state.players[1].party = TEAMS.TEAM_A; state.players[1].alive = false;
+  state.players[2].role = ROLES.LEADER; state.players[2].party = TEAMS.TEAM_B;
+  state.enacted.TEAM_B = 4; // 5e F zou normaal EXECUTION triggeren
+  state.drawPile = ['TEAM_B', 'TEAM_B', 'TEAM_B', 'TEAM_A', 'TEAM_A'];
+
+  // p0 (Pres) en p2 (Chanc -> zou bij 3+ F Hitler winnen, dus test met p2 als Pres en p0 als Chanc)
+  state.presidentIndex = 2;
+  nominateChancellor(state, 'p2', 'p0');
+  voteAll(state, {});
+  advanceFromVoteReveal(state, 'p2', { rng: fixedRng() });
+  presidentDiscard(state, 'p2', 0);
+  chancellorEnact(state, 'p0', 0, { rng: fixedRng() });
+
+  // Omdat er nog maar 2 spelers leven, wordt EXEC_KILL overgeslagen en blijft het spel speelbaar!
+  assert.equal(state.phase, PHASES.NOMINATION);
+  assert.equal(state.players.filter((p) => p.alive).length, 2);
+});

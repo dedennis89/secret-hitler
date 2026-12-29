@@ -96,6 +96,12 @@ const themes = loadThemes();
 const app = express();
 app.disable('x-powered-by');
 app.set('trust proxy', config.trustProxy ? 1 : false);
+app.use((_req, res, next) => {
+  res.setHeader('X-Content-Type-Options', 'nosniff');
+  res.setHeader('Referrer-Policy', 'no-referrer');
+  res.setHeader('X-Frame-Options', 'SAMEORIGIN');
+  next();
+});
 app.use(express.json({ limit: '16kb' }));
 
 const startedAt = Date.now();
@@ -582,6 +588,12 @@ io.on('connection', (socket) => {
       const { room, playerId } = requirePlayerSession(socket);
       const paused = typeof data.paused === 'boolean' ? data.paused : null;
       togglePause(room.state, playerId, paused);
+      if (room.state.paused && room.timer?.running && room.timer.endsAt !== null) {
+        room.timer.remainingMs = Math.max(0, room.timer.endsAt - Date.now());
+        room.timer.endsAt = null;
+        room.timer.running = false;
+        broadcastTimer(room);
+      }
       broadcastRoom(room);
     });
   });
@@ -622,6 +634,18 @@ io.on('connection', (socket) => {
         throw new GameError('NOT_JOINED', 'Je bent niet verbonden met een kamer.');
       }
       const room = store.getRoomOrThrow(socket.data.roomCode);
+      if (room.state.phase === PHASES.LOBBY || room.state.phase === PHASES.GAME_OVER) {
+        throw new GameError('INVALID_PHASE', 'De gesprekstimer is alleen beschikbaar tijdens een lopend spel.');
+      }
+      if (room.state.paused) {
+        throw new GameError('GAME_PAUSED', 'Het spel is gepauzeerd door de host.');
+      }
+      if (!socket.data.isBoard && socket.data.playerId) {
+        const actor = room.state.players.find((p) => p.id === socket.data.playerId);
+        if (actor && !actor.alive && actor.id !== room.state.hostId) {
+          throw new GameError('PLAYER_DEAD', 'Uitgeschakelde spelers kunnen de timer niet bedienen.');
+        }
+      }
       const data = readData(payload);
       const action = String(data.action ?? '');
       const t = getRoomTimer(room);
