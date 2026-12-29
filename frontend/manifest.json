@@ -4,7 +4,7 @@
   "description": "Webversie van Secret Hitler voor één telefoon (Tafel-modus) of meerdere telefoons met live tafelbord.",
   "start_url": "/",
   "display": "standalone",
-  "orientation": "portrait",
+  "orientation": "any",
   "background_color": "#120d0a",
   "theme_color": "#140f0c",
   "icons": [

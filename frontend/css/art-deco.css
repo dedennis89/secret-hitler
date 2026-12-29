@@ -2280,8 +2280,43 @@ input[type='checkbox'] {
 .ring-badge-dead { background: #4a3f34; color: #ede1cc; border-color: #2b231c; }
 .ring-badge-ja { background: var(--c-success); color: #fff; border-color: #163d2c; }
 .ring-badge-nein { background: var(--noir-wax); color: #fff; border-color: var(--noir-wax-dark); }
+.ring-badge-safe { background: var(--noir-teal); color: #fff; border-color: var(--noir-teal-deep); }
 .ring-badge-cast { background: var(--noir-wax); color: var(--noir-brass-bright); border-color: var(--noir-brass-bright); }
 .ring-badge-wait { background: transparent; color: var(--noir-muted); border-color: #b4a282; border-style: dashed; }
+
+@media (max-width: 639px) {
+  .ring-arena--dense {
+    --ring-rx: 40%;
+    --ring-ry: 42%;
+    aspect-ratio: 1 / 1.24;
+    max-height: 520px;
+    margin: 0.45rem auto;
+  }
+  .ring-arena--dense .ring-felt-oval {
+    inset: 24% 21%;
+    padding: 0.45rem;
+  }
+  .ring-arena--dense .ring-center-emblem {
+    width: 44px;
+  }
+  .ring-arena--dense .ring-seat {
+    width: clamp(58px, 16.5vw, 72px);
+    padding: 0.22rem 0.2rem 0.2rem;
+    gap: 0.1rem;
+  }
+  .ring-arena--dense .ring-seat-num {
+    width: 14px;
+    height: 14px;
+    font-size: 0.56rem;
+  }
+  .ring-arena--dense .ring-seat-name {
+    font-size: 0.64rem;
+  }
+  .ring-arena--dense .ring-badge {
+    font-size: 0.48rem;
+    padding: 0.04rem 0.2rem;
+  }
+}
 
 /* Stem-enveloppen op /board */
 .ballot-grid {

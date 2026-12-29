@@ -195,7 +195,7 @@ function renderTableRing(state, theme) {
       }
       if (p.verifiedNotLeader) {
         const leader = theme?.roles?.LEADER?.name || 'Hitler';
-        badges.push(`<span class="ring-badge ring-badge-cast" title="Geverifieerd: niet ${escapeHtml(leader)}">Geen ${escapeHtml(leader)}</span>`);
+        badges.push(`<span class="ring-badge ring-badge-safe" title="Geverifieerd: niet ${escapeHtml(leader)}">Niet ${escapeHtml(leader)}</span>`);
       }
       if (!p.alive) badges.push(`<span class="ring-badge ring-badge-dead">${artTokenIcon('dead')} Dood</span>`);
 
@@ -236,7 +236,7 @@ function renderTableRing(state, theme) {
         count === 0
           ? '<p class="small center" style="color:var(--noir-sand);margin:1rem 0;">Nog geen spelers aan tafel.</p>'
           : `
-        <div class="ring-arena">
+        <div class="ring-arena ${count >= 8 ? 'ring-arena--dense' : ''}">
           <div class="ring-felt-oval">
             ${artEmblemMain('ring-center-emblem')}
             <div class="ring-center-title">${escapeHtml(centerTitle)}</div>
@@ -358,6 +358,8 @@ function renderStageCard(state, theme, boardLayout) {
   if (phase === 'VOTE_REVEAL') {
     const res = state.voteReveal;
     const passed = Boolean(res?.passed);
+    const isTie = !passed && (res?.jaCount ?? 0) === (res?.neinCount ?? 0);
+    const triggersChaos = !passed && state.board.electionTracker >= 2;
     const tiles = state.players
       .filter((p) => p.alive || res?.votes?.[p.id])
       .map((p) => {
@@ -374,6 +376,13 @@ function renderStageCard(state, theme, boardLayout) {
           <span class="stamp stamp-xl stamp-slam ${passed ? 'stamp-pass' : 'stamp-reject'}">${passed ? 'Aangenomen' : 'Afgewezen'}</span>
         </div>
         <p class="small" style="margin:0;"><strong>${res?.jaCount ?? 0} ${escapeHtml(votesLabel.JA)}</strong> · <strong>${res?.neinCount ?? 0} ${escapeHtml(votesLabel.NEIN)}</strong></p>
+        ${
+          !passed
+            ? `<div class="rule-banner danger" style="text-align:left;">${
+                isTie ? '<strong>Gelijkspel = afgewezen.</strong> ' : ''
+              }${triggersChaos ? '<strong>Volgende stap: Chaos (3/3)!</strong> De bovenste beleidskaart wordt open gelegd.' : 'Election Tracker gaat +1.'}</div>`
+            : ''
+        }
         ${boardLayout === 'list' ? `<div class="ballot-grid">${tiles}</div>` : ''}
       </section>
     `;
@@ -617,10 +626,10 @@ export function renderBoardView({ state, theme, ui, connStatus }) {
     <div class="board-shell">
       <header class="board-topbar">
         <div class="row row-wrap" style="gap:0.65rem;">
-          <span class="conn-dot conn-${connStatus}"></span>
+          <span class="conn-dot conn-${connStatus}" data-self-conn-dot></span>
           <h1 class="board-title">Secret Hitler</h1>
           <span class="badge badge-gold mono">${escapeHtml(state.roomCode)}</span>
-          <span class="tiny" style="opacity:0.82;">${connLabel}${state.roundNumber > 0 ? ` · Ronde ${state.roundNumber}` : ''}</span>
+          <span class="tiny" style="opacity:0.82;"><span data-self-conn-board-label>${connLabel}</span>${state.roundNumber > 0 ? ` · Ronde ${state.roundNumber}` : ''}</span>
         </div>
         <div class="board-controls">
           <div class="layout-switch" role="group" aria-label="Spelersweergave">

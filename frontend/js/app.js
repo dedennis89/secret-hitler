@@ -26,11 +26,13 @@ import {
 } from './timer.js';
 import { renderBoardView } from './views-board.js';
 import {
+  closeBoxConfirm,
   getBoxBoardType,
   getBoxSummary,
   handleBoxClick,
   renderBoxView,
   resetBoxState,
+  syncBoxDraftNames,
 } from './views-box.js';
 import { renderGameShell } from './views-game.js';
 import { renderHomeView, renderLobbyView } from './views-lobby.js';
@@ -125,10 +127,12 @@ const ctx = {
     boardSound: isSoundEnabled(),
     boardLayout: (() => {
       try {
-        return localStorage.getItem(BOARD_LAYOUT_KEY) === 'list' ? 'list' : 'ring';
+        const saved = localStorage.getItem(BOARD_LAYOUT_KEY);
+        if (saved === 'list' || saved === 'ring') return saved;
       } catch {
-        return 'ring';
+        // Opslag geblokkeerd.
       }
+      return typeof window !== 'undefined' && window.innerWidth < 640 ? 'list' : 'ring';
     })(),
     homeMode: effectiveRoom && !urlBox ? 'multi' : 'box',
     rulesStep: 0,
@@ -463,11 +467,34 @@ async function attemptAutoReconnect() {
   }
 }
 
+function updateConnectionIndicator() {
+  const status = ctx.connStatus;
+  const label =
+    status === 'online'
+      ? 'Verbonden'
+      : status === 'reconnecting'
+        ? 'Opnieuw verbinden…'
+        : 'Offline';
+  const boardLabel =
+    status === 'online' ? 'Live' : status === 'reconnecting' ? 'Herverbinden…' : 'Offline';
+
+  document.querySelectorAll('[data-self-conn-dot]').forEach((dot) => {
+    dot.classList.remove('conn-online', 'conn-reconnecting', 'conn-offline');
+    dot.classList.add(`conn-${status}`);
+  });
+  document.querySelectorAll('[data-self-conn-label]').forEach((el) => {
+    el.textContent = label;
+  });
+  document.querySelectorAll('[data-self-conn-board-label]').forEach((el) => {
+    el.textContent = boardLabel;
+  });
+}
+
 function initSocket() {
   if (typeof window.io !== 'function') {
     ctx.connStatus = 'offline';
     ctx.socket = null;
-    render();
+    updateConnectionIndicator();
     return;
   }
 
@@ -482,24 +509,24 @@ function initSocket() {
 
   socket.on('connect', () => {
     ctx.connStatus = 'online';
-    if (!ctx.isBoxMode && !ctx.isRulesMode) render();
+    updateConnectionIndicator();
     attemptAutoReconnect();
   });
 
   socket.io.on('reconnect_attempt', () => {
     ctx.connStatus = 'reconnecting';
-    if (!ctx.isBoxMode && !ctx.isRulesMode) render();
+    updateConnectionIndicator();
   });
 
   socket.on('disconnect', () => {
     ctx.connStatus = 'reconnecting';
     clearActiveHold();
-    if (!ctx.isBoxMode && !ctx.isRulesMode) render();
+    updateConnectionIndicator();
   });
 
   socket.on('connect_error', () => {
     ctx.connStatus = 'offline';
-    if (!ctx.isBoxMode && !ctx.isRulesMode) render();
+    updateConnectionIndicator();
   });
 
   socket.on('timer:state', (payload) => {
@@ -701,6 +728,10 @@ appRoot.addEventListener('toggle', (e) => {
 
 appRoot.addEventListener('input', (e) => {
   const el = e.target;
+  if (el?.matches?.('[data-box-name]')) {
+    syncBoxDraftNames();
+    return;
+  }
   if (el?.id === 'cfg-lib' || el?.id === 'cfg-fas') {
     ctx.ui.draftOverride = {
       liberalCount: Number.parseInt(document.getElementById('cfg-lib')?.value || '0', 10),
@@ -790,6 +821,17 @@ appRoot.addEventListener('contextmenu', (e) => {
 window.addEventListener('pointerup', clearActiveHold);
 window.addEventListener('pointercancel', clearActiveHold);
 window.addEventListener('blur', clearActiveHold);
+window.addEventListener('keydown', (e) => {
+  if (e.key !== 'Escape') return;
+  if (ctx.ui.cheatSheetOpen) {
+    ctx.ui.cheatSheetOpen = false;
+    render();
+    return;
+  }
+  if (ctx.isBoxMode && closeBoxConfirm()) {
+    render();
+  }
+});
 document.addEventListener('visibilitychange', () => {
   if (document.hidden) {
     clearActiveHold();
@@ -806,6 +848,7 @@ appRoot.addEventListener('click', async (e) => {
 
   // --- Spiekbriefje (overal beschikbaar) ---
   if (action === 'open-cheatsheet') {
+    if (ctx.isBoxMode) syncBoxDraftNames();
     ctx.ui.cheatSheetOpen = true;
     render();
     return;

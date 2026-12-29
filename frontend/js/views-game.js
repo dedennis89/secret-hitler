@@ -344,6 +344,7 @@ function renderActionView({ state, theme, ui }) {
 
     const aliveCount = state.players.filter((p) => p.alive).length;
     const eligibleSet = new Set(state.eligibleChancellorIds);
+    const leaderName = theme?.roles?.LEADER?.name || 'Hitler';
     const items = state.players
       .map((p) => {
         const eligible = eligibleSet.has(p.id);
@@ -353,10 +354,17 @@ function renderActionView({ state, theme, ui }) {
         else if (p.id === state.government.lastElectedChancellorId) reason = `Vorige ${posChanc}`;
         else if (aliveCount > 5 && p.id === state.government.lastElectedPresidentId) reason = `Vorige ${posPres}`;
         const selected = ui.selectedTarget === p.id;
+        const verifiedBadge =
+          eligible && state.board.dangerZone && p.verifiedNotLeader
+            ? `<span class="badge badge-a">Niet ${escapeHtml(leaderName)}</span>`
+            : '';
         return `
           <button type="button" class="choice-btn ${selected ? 'is-selected' : ''}" data-action="select-target" data-id="${escapeHtml(p.id)}" ${eligible ? '' : 'disabled'}>
             <span>${escapeHtml(p.name)}</span>
-            ${reason ? `<span class="badge badge-muted">${escapeHtml(reason)}</span>` : eligible ? '<span class="badge badge-a">Kiesbaar</span>' : ''}
+            <span class="row" style="gap:0.25rem;flex-wrap:wrap;justify-content:flex-end;">
+              ${verifiedBadge}
+              ${reason ? `<span class="badge badge-muted">${escapeHtml(reason)}</span>` : eligible ? '<span class="badge badge-a">Kiesbaar</span>' : ''}
+            </span>
           </button>
         `;
       })
@@ -417,9 +425,9 @@ function renderActionView({ state, theme, ui }) {
           ${alive
             .map(
               (p) => `
-              <div class="vote-envelope ${p.hasVoted ? 'is-sealed' : ''}">
+              <div class="vote-envelope ${p.hasVoted ? 'is-sealed' : ''}" aria-label="${escapeHtml(p.name)}: ${p.hasVoted ? 'gestemd' : 'wacht op stem'}">
                 <div>${escapeHtml(p.name)}</div>
-                ${p.hasVoted ? '<span class="vote-seal-dot" title="Gestemd"></span>' : '<div class="tiny">Wacht…</div>'}
+                ${p.hasVoted ? '<div class="row" style="justify-content:center;gap:0.25rem;margin-top:0.12rem;"><span class="vote-seal-dot" aria-hidden="true"></span><span class="tiny">Gestemd</span></div>' : '<div class="tiny">Wacht…</div>'}
               </div>
             `
             )
@@ -432,6 +440,8 @@ function renderActionView({ state, theme, ui }) {
   if (phase === 'VOTE_REVEAL') {
     const res = state.voteReveal;
     const passed = Boolean(res?.passed);
+    const isTie = !passed && (res?.jaCount ?? 0) === (res?.neinCount ?? 0);
+    const triggersChaos = !passed && state.board.electionTracker >= 2;
     const voteRows = state.players
       .filter((p) => p.alive || res?.votes?.[p.id])
       .map((p) => {
@@ -456,13 +466,19 @@ function renderActionView({ state, theme, ui }) {
         ${renderGovTicket(presName, chancName, posPres, posChanc)}
         ${
           !passed
-            ? `<div class="rule-banner danger">Verkiezing afgewezen — Election Tracker gaat +1.${renderInlineHelp('CHAOS', theme, 'Wat gebeurt er bij 3/3?')}</div>`
+            ? `<div class="rule-banner danger">${
+                isTie ? '<strong>Gelijkspel = afgewezen</strong> (meer dan de helft moet JA! stemmen). ' : 'Verkiezing afgewezen — '
+              }${
+                triggersChaos
+                  ? '<strong>Doorgaan activeert direct Chaos (3/3)!</strong> De bovenste beleidskaart wordt open gelegd.'
+                  : 'Election Tracker gaat +1.'
+              }${renderInlineHelp('CHAOS', theme, 'Wat gebeurt er bij 3/3?')}</div>`
             : ''
         }
         <div class="ballot-grid">${voteRows}</div>
         ${
           isPres || isHost
-            ? '<button type="button" class="btn btn-primary btn-full" data-action="advance-vote-reveal">Doorgaan</button>'
+            ? `<button type="button" class="btn btn-primary btn-full" data-action="advance-vote-reveal">${triggersChaos ? 'Doorgaan → Chaos uitvoeren' : 'Doorgaan'}</button>`
             : `<p class="tiny muted center" style="margin:0;">Wachten tot ${escapeHtml(presName)} of de host doorgaat…</p>`
         }
       </section>
@@ -848,8 +864,8 @@ function renderBoardAndLogTab({ state, theme, ui }) {
               ${badges.join('')}
             </div>
             ${
-              isHost && !p.isHost
-                ? `<button type="button" class="btn btn-small btn-ghost" style="flex-shrink:0;" data-action="gen-reconnect" data-id="${escapeHtml(p.id)}">Herkoppel</button>`
+              isHost
+                ? `<button type="button" class="btn btn-small btn-ghost" style="flex-shrink:0;" data-action="gen-reconnect" data-id="${escapeHtml(p.id)}">${p.isHost ? 'Wissel toestel' : 'Herkoppel'}</button>`
                 : ''
             }
           </div>
@@ -1042,7 +1058,7 @@ export function renderGameShell({ state, theme, ui, connStatus }) {
         <div class="top-bar-inner">
           <div class="row-between tiny" style="gap:0.4rem;">
             <span class="row" style="min-width:0;">
-              <span class="conn-dot conn-${connStatus}"></span>
+              <span class="conn-dot conn-${connStatus}" data-self-conn-dot></span>
               <strong class="mono">${escapeHtml(state.roomCode)}</strong>
               ${state.me ? `<span style="overflow:hidden;text-overflow:ellipsis;white-space:nowrap;">· ${escapeHtml(state.me.name)}</span>` : ''}
             </span>

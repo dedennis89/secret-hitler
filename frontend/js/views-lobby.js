@@ -21,7 +21,7 @@ export function renderHomeView({ serverConfig, theme, ui, connStatus, boxSummary
           <span class="row">
             ${
               homeMode === 'multi' || prefillRoom
-                ? `<span class="conn-dot conn-${connStatus}"></span><span>${connLabel}</span>`
+                ? `<span class="conn-dot conn-${connStatus}" data-self-conn-dot></span><span data-self-conn-label>${connLabel}</span>`
                 : '<span>1 telefoon · offline klaar</span>'
             }
           </span>
@@ -429,8 +429,8 @@ export function renderLobbyView({ state, theme, ui, connStatus }) {
     <main class="screen">
       <div class="row-between">
         <span class="row tiny">
-          <span class="conn-dot conn-${connStatus}"></span>
-          <span>${connLabel}</span>
+          <span class="conn-dot conn-${connStatus}" data-self-conn-dot></span>
+          <span data-self-conn-label>${connLabel}</span>
         </span>
         <div class="row" style="gap:0.35rem;">
           <button type="button" class="btn btn-small btn-ghost box-icon-btn" data-action="open-cheatsheet" aria-label="Spiekbriefje spelregels">?</button>
